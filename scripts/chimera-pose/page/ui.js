@@ -1,3 +1,4 @@
+import { createTutorial, editorURL } from './tutorial.js'
 import { createRoulette } from './roulette.js'
 import { adaptable } from './pairing.js'
 import { pairControls } from './pair-controls.js'
@@ -77,7 +78,7 @@ const store = { get: () => { try { return localStorage.getItem('monster-worlds-t
 const fromHash = () => { try {
   if(location.hash==='#shark')return {...first(),...sharkWalker()}
   return decode(/[#&]m=([\w-]+)/.exec(location.hash)?.[1]) } catch { return null } }
-const linkNow = () => { let base = ''; try { base = location.href.split('#')[0] } catch {} return base + '#m=' + encode(state) }
+const linkNow = () => editorURL().href.split('#')[0] + '#m=' + encode(state)
 function keep() {
   const code = encode(state)
   store.set(code)
@@ -154,10 +155,10 @@ function movingView(){
   clearTimeout(restoreTimer)
   restoreTimer=setTimeout(()=>{inMotion=false;renderScale(false)},180)
 }
-let orbiting=false
+let tour, orbiting=false
 orbit.addEventListener('start',()=>{orbiting=true})
 orbit.addEventListener('end',()=>{orbiting=false})
-orbit.addEventListener('change',()=>{if(orbiting)movingView()})
+orbit.addEventListener('change',()=>{if(orbiting){movingView();tour?.rotated()}})
 let queued = 0
 function drawStage(){
   queued=0
@@ -387,7 +388,8 @@ const longCoil = s => s.w?.id==='snake' && s.e?.spine11 && s.e?.spine23 && s.e?.
 const angleOf = s => isFusion(s.w)?(s.w.base==='horse'?(s.w.wings==='none'?-54:-39):s.w.heads==='three'?(s.w.frame!=='human'&&['snake','fish'].includes(s.w.base)?-31:-19):s.w.frame==='human'?s.w.base==='fish'?-57:s.w.face==='fish'?-39:-24:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
-function fit(draft, view) {
+let fittedDistance = 0
+function fit(draft, view, zoom = 1) {
   if (!lastResult) return
   offsetView()
   const dir = view === null ? cam.position.clone().sub(orbit.target).normalize() : new V().setFromSphericalCoords(1, Math.PI / 2 - (longCoil(state)?.71:state.w?.id==='snake'?.26:isAnimal(state.w)?.108:.05), (view || 22) * Math.PI / 180)
@@ -404,24 +406,30 @@ function fit(draft, view) {
   }
   // while a slider moves the camera only steps back, so that the change itself is what is seen
   if (draft && view === null && to.position.distanceTo(to.at) <= cam.position.distanceTo(orbit.target) * 1.02) return refresh()
-  cam.position.copy(to.position); orbit.target.copy(to.at); orbit.update()
+  fittedDistance = to.position.distanceTo(to.at)
+  cam.position.copy(to.position)
+  if (zoom !== 1) cam.position.sub(to.at).multiplyScalar(zoom).add(to.at)
+  orbit.target.copy(to.at); orbit.update()
   const reach = to.position.distanceTo(to.at); if(!lastResult.pads?.length)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
   refresh()
 }
 let stageWidth=0, stageHeight=0, stageRatio=0
-function resizeStage() {
+function resizeStage(preserveZoom = false) {
   const w = stage.clientWidth, h = stage.clientHeight
   if (!w || !h || (w===stageWidth && h===stageHeight && stageRatio===devicePixelRatio)) return
   stageWidth=w; stageHeight=h; stageRatio=devicePixelRatio
   renderScale(inMotion); gl.setSize(w, h, false); cam.aspect = w / h
   offsetView()
-  if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) fit(false, null)
+  if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) {
+    const zoom = preserveZoom && fittedDistance ? cam.position.distanceTo(orbit.target) / fittedDistance : 1
+    fit(false, null, zoom)
+  }
   // Resizing clears the WebGL buffer. Paint before the browser composites
   // the enlarged canvas, including the first frame of a sheet drag.
   if(queued)cancelAnimationFrame(queued)
   drawStage()
 }
-new ResizeObserver(resizeStage).observe(stage)
+new ResizeObserver(() => resizeStage()).observe(stage)
 
 // ---------------------------------------------------------------- touching the figure
 let touch = null
@@ -1046,6 +1054,7 @@ function tab(id) {
   }
   if (id !== 'pose' && poseEdit?.mode) poseEdit.check.setMode(false)
   if(low())sheet(45)
+  tour?.follow(id)
 }
 for(const [index,t] of TABS.entries()){
   const b=$('t-'+t)
@@ -1254,7 +1263,7 @@ function humanLibrary(){
 }
 try {
   engine=await host.engine(receive)
-  const stored=fromHash()??decode(store.get())
+  const shared=fromHash(), stored=shared??decode(store.get())
   state=stored??{...first(),...presetFusion('griffin')}
   if(!isAnimal(state.w)){
     await humanLibrary()
@@ -1262,4 +1271,5 @@ try {
   }
   $('link').value=linkNow()
   show(); ask(false)
+  tour=createTutorial({ $, tab, roulette, shared, resize: () => resizeStage(true) })
 } catch (e) { console.error(e); $('loading').textContent = W.failed }

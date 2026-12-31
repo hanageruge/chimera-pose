@@ -611,3 +611,58 @@ button.swatch[aria-pressed=true]::before {position:absolute;content:'';height:9p
 @media (orientation:portrait) and (max-width:700px) and (max-height:615px) {
   aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,49%),calc(100% - 266px))}
 }
+
+/* A live guide above the workspace leaves the canvas and editor interactive. */
+#tour[data-topic=pose]:not([hidden]) ~ main :is(#quadPoses,#quick) {border-radius:10px}
+#tourStart {flex:none;font-size:.82rem;padding:0 10px;font-weight:600}
+#tourStart[aria-expanded=true] {color:var(--accent);border-color:var(--accent)}
+#tour {background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.tourRow {display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:auto;padding:9px max(14px,env(safe-area-inset-right)) 9px max(14px,env(safe-area-inset-left))}
+.tourHeading,.tourNav {display:flex;align-items:center;gap:8px}
+#tourStep {white-space:nowrap;color:var(--accent);font-size:.81rem;font-weight:650;font-variant-numeric:tabular-nums}
+#tourTitle {margin:0;font-size:1rem;line-height:1.25;color:var(--text);text-wrap:balance}
+#tourTitle:focus {outline:none}
+#tourTip {font-size:.9rem;margin:4px 0 0;line-height:1.5;color:#dad6cf;text-wrap:pretty}
+.tourNav button {padding:0;border:0;font-size:.87rem;white-space:nowrap}
+#tourLanguage,#tourEnd {background:transparent;color:var(--soft)}
+#tourNext {font-weight:650;background:var(--accent);color:var(--ink);min-width:68px}
+#tour[data-topic=draw]:not([hidden]) ~ main #surprise,
+#tour[data-topic=body]:not([hidden]) ~ main .pairRow button:enabled,
+#tour[data-topic=parts]:not([hidden]) ~ main #pick-wings,
+#tour[data-topic=shape]:not([hidden]) ~ main :is(#quadSliders,#humanBody),
+#tour[data-topic=coat]:not([hidden]) ~ main #hides,
+#tour[data-topic=pose]:not([hidden]) ~ main :is(#quadPoses,#quick),
+#tour[data-topic=pose]:not([hidden]) ~ main #tab-pose:has(#posePick[hidden]) #poseMode,
+#tour[data-topic=save]:not([hidden]) ~ main :is(#png,#pngClear) {
+  box-shadow:0 0 0 2px var(--accent),0 0 0 5px #ffb38b1f;
+}
+@media(max-width:800px) {
+  .tourRow {display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:3px max(8px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))}
+  .tourCopy {display:contents}
+  #tourTip {grid-column:1/-1;grid-row:2;margin:0;font-size:.84rem}
+  .tourNav {gap:4px}
+  #tourNext {min-width:54px}
+  #tourTitle {font-size:.91rem}
+}
+@media(max-width:520px) {
+  #tourStart {padding:0 6px;background:transparent;border:none;color:var(--accent)}
+  header:has(#reviewMix:not([hidden])) h1,header:has(#sex:not([hidden])) h1 {display:none}
+  header:has(#sex:not([hidden])) #sex {margin-left:auto}
+}
+@media(max-width:380px) {
+  .tourHeading,.tourNav {gap:3px}
+  .tourNav button {min-width:36px;font-size:.8rem}
+  #tourNext {min-width:46px}
+  #tourTitle {font-size:.84rem}
+  #tourStep {font-size:.75rem}
+  header:has(#reviewMix:not([hidden])) img {display:none}
+}
+@media(max-height:670px) and (orientation:portrait),(max-height:480px) and (orientation:landscape) {
+  body:has(#tour:not([hidden])) header {display:none}
+  #tour {padding-top:env(safe-area-inset-top)}
+  .tourRow {padding-block:1px 5px}
+  #tourTip {font-size:.8rem;line-height:1.4}
+}
+@media(max-height:710px) and (orientation:portrait) {
+  #tour:not([hidden]) ~ main aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,49%),calc(100% - 227px))}
+}
