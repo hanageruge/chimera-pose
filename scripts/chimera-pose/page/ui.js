@@ -1,3 +1,4 @@
+import { createRoulette } from './roulette.js'
 import { adaptable } from './pairing.js'
 import { pairControls } from './pair-controls.js'
 import { accentChoices } from './accents.js'
@@ -86,7 +87,7 @@ function keep() {
 
 // ---------------------------------------------------------------- history
 const snap = () => JSON.stringify(state)
-const begin = () => { before ??= snap() }
+const begin = () => { roulette.close(); before ??= snap() }
 function commit() {
   if (before && before !== snap()) { past.push(before); if (past.length > 80) past.shift(); future = []; keep() }
   before = null; buttons()
@@ -95,6 +96,7 @@ function commit() {
 /** One change that can be undone. */
 function change(f) { begin(); f(); commit(); show(); ask(false) }
 function step(from, to) {
+  roulette.close()
   if (!from.length) return
   to.push(snap()); state = JSON.parse(from.pop()); before = null; keep(); buttons(); show(); ask(false)
 }
@@ -662,7 +664,10 @@ const showFour = fourControls({ $,el,press,get:()=>state,change,begin,commit,ask
   select:id=>change(()=>{state=preset(id)}),pose:()=>poseEdit.check.setMode(true) })
 const editActions={$,el,press,get:()=>state,set:s=>{state=s},change,announce:msg=>card(msg,1800)}
 const showFusion=fusionControls(editActions)
-const showPair=pairControls(editActions)
+const art = JSON.parse($('pairGrid').dataset.art)
+$('pairGrid').removeAttribute('data-art')
+const showPair=pairControls({...editActions,art})
+const roulette=createRoulette({$,el,art})
 const roll = () => Math.floor(Math.random() * 2147483646)+1
 $('species').replaceChildren(...Object.keys(SPECIES).map(id => {
   const b = el('button', { type:'button', textContent:W.races[id], title:W.shapes[id], onclick:()=>change(()=>{ state=preset(id) }) })
@@ -909,12 +914,23 @@ function showParts() {
   filterParts()
 }
 $('surprise').onclick = () => {
-  // from 100000 up, seeds may draw animal parts
+  if (roulette.active()) return roulette.close()
+  if (isFusion(state.w) && !unlocked(state.w).ready) return card('固定を外すか、変異の種類を変えてください。')
   const seed = 100000 + Math.floor(Math.random() * 900000)
-  if(isFusion(state.w)&&!unlocked(state.w).ready){card('固定を外すか、変異の種類を変えてください。');return}
-  if(isAnimal(state.w)) change(()=>{state=offspring(state,seed%9,seed)})
-  else change(() => { state.r = tidy(randomRecipe(seed)); if (state.w) { delete state.e; delete state.w } })
-  const b = $('surprise'); b.classList.remove('rolled'); void b.offsetWidth; b.classList.add('rolled') // the dice tumble again on every press
+  // Keep the original draw. Only the winning recipe enters history and the worker.
+  const pool = isFusion(state.w) ? children(state, seed) : null
+  const slot = seed % 9
+  const next = pool ? pool[slot % pool.length] : isAnimal(state.w) ? offspring(state, slot, seed) : null
+  if (pool && !next) return card('固定を外すか、変異の種類を変えてください。')
+  const parent = state
+  change(() => {
+    if (next) state = next
+    else {
+      state = { ...state, r: tidy(randomRecipe(seed)) }
+      if (state.w) { delete state.e; delete state.w }
+    }
+  })
+  roulette.spin(parent, state, pool, slot)
 }
 $('restore').onclick = () => { change(() => { state.r = {}; if (state.w) { delete state.e; delete state.w } }) }
 
@@ -1158,7 +1174,7 @@ $('copy').onclick = async () => {
 
 // ---------------------------------------------------------------- start
 addEventListener('hashchange', () => { const s = fromHash(); if (s && !same(s, state)) change(() => { state = s }) })
-globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !busy && !wanted && !pending && !stats.drawing && !queued, cam, orbit } // for checks
+globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !roulette.active() && !busy && !wanted && !pending && !stats.drawing && !queued, cam, orbit } // for checks
 tab('body'); buttons(); show()
 let library
 function humanLibrary(){

@@ -48,10 +48,49 @@ button.swatch[aria-pressed=true] { background: transparent; border-color: var(--
 #tools button { background: var(--panel); font-size: .85rem; padding: 0 10px; white-space: nowrap; pointer-events: auto }
 #tools #surprise {background:#382921;color:#ffc19f;border-color:#82513a;font-size:.95rem;font-weight:650;gap:6px;padding:0 15px}
 #surprise:active { transform: scale(.95) }
-#surprise.rolled { animation: pop .35s ease-out } #surprise.rolled svg { animation: roll .45s ease-out }
-@keyframes pop { 40% { transform: scale(1.09) } }
-@keyframes roll { from { transform: rotate(-200deg) } }
-@media (prefers-reduced-motion: reduce) { #surprise.rolled, #surprise.rolled svg { animation: none } #surprise:active { transform: none } }
+/* The dial occupies the preview only. Keep Undo and Skip within reach. */
+#roulette {
+  position:absolute; inset:0; padding:15px 8px 70px; container-type:size;
+  display:grid; place-items:center; cursor:pointer; touch-action:manipulation;
+  background:radial-gradient(ellipse at 50% 43%,#423738,#1d212a 54%,#13161a 88%);
+}
+/* Conceal the new recipe until the pointer settles. */
+body:has(#roulette:not([hidden],.landed)) #lineName {visibility:hidden}
+#stage:has(#roulette:not([hidden],.landed)) + aside {opacity:.22;filter:blur(3px)}
+#roulette .dial {
+  position:relative; width:min(92cqw,94cqh,390px); aspect-ratio:1; container-type:inline-size;
+  border-radius:50%; background:#222a35; border:2px solid #f6b48a;
+  box-shadow:0 0 0 4px #342a28,0 0 0 5px #936448,0 9px 29px #0009;
+}
+#roulette .wheel {
+  position:absolute; inset:0; border-radius:50%; overflow:hidden; will-change:transform;
+  background:repeating-conic-gradient(from calc(var(--arc) / -2),#a9805d 0 .4deg,#35404e .55deg,#242c37 calc(var(--arc) - .2deg),#876247 var(--arc));
+}
+#roulette .sector { position:absolute; inset:0; display:flex; align-items:center; flex-direction:column; padding-top:2% }
+#roulette .sector img {
+  display:block; width:20%; aspect-ratio:1; object-fit:contain; border-radius:50%;
+  background:radial-gradient(circle at 50% 70%,var(--tint,#514744),#171c25 75%);
+  border:1px solid #ffd8b348;
+}
+#roulette .sector:has(small) img {width:15%}
+#roulette .sector small {font:600 3.1cqw/1.5 system-ui;color:#fff0df}
+#roulette .dial::before, #roulette .dial::after { content:""; position:absolute; z-index:1; left:50%; transform:translateX(-50%) }
+#roulette .dial::before {
+  top:1%; width:22%; aspect-ratio:1; border-radius:50%; border:2px solid #ffbe8d;
+  box-shadow:0 0 12px #f6854877, inset 0 0 8px #fa77484d
+}
+#roulette .dial::after {top:-4%;width:8%;height:7%;background:#ffe1ab;clip-path:polygon(0 0,100% 0,50% 100%)}
+#roulette .hub {
+  position:absolute; inset:25%; display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center; padding:2%; border-radius:50%; border:1px solid #c89a74; box-shadow:0 0 0 3px #181b22;
+  background:radial-gradient(ellipse at 50% 30%,#424854,#161a20 75%); color:#fff4df;
+  font-size:4.8cqw; line-height:1.35;
+}
+#roulette .hub img {width:54%; aspect-ratio:1;object-fit:contain}
+#roulette .hub span {font-size:4.2cqw;color:var(--accent);font-weight:600}
+#roulette.landed .hub {border-color:#ffdcad;box-shadow:0 0 22px #ffaa63a6}
+#roulette.reveal {opacity:0;transition:opacity .15s}
+@media (prefers-reduced-motion: reduce) { #surprise:active { transform:none } }
 #surprise svg { flex: none }
 @media (max-width: 370px) {
   #support { white-space: normal; max-width: 92px; font-size: .68rem; text-align: left; line-height: 1.2 } #support i { width: 28px } #look button { padding: 0 6px; font-size: .72rem } }

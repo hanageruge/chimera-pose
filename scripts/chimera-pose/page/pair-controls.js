@@ -17,10 +17,8 @@ const details = {
 const defaults = { wings:'none', fin:'plain', limbs:'none', heads:'one' }
 const titles = {face:'頭',base:'下半身',frame:'胴体',wings:'翼',fin:'尾の先',limbs:'追加の肢',heads:'頭の数'}
 
-export function pairControls({$,el,press,get,set,change,announce}) {
+export function pairControls({$,el,press,get,set,change,announce,art}) {
   const pane=$('pairBuilder'),picker=$('pairPicker'),grid=$('pairGrid')
-  const art=JSON.parse(grid.dataset.art)
-  grid.removeAttribute('data-art')
   let mode='upper'
   const title=(w,key)=>key==='face'?(mode==='upper'?'上半身':w.heads==='three'?'中央の頭':'頭'):mode==='upper'?'下半身':'体'
   function swap(key,value){
