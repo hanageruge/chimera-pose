@@ -38,7 +38,7 @@ for (const file of ['index.html', 'en.html']) test('LP links to editable presets
 // alternatives, and send the recipe through the same normalizer as the editor.
 for (const file of ['index.html','en.html']) test('LP keeps six chimeras, six part swaps and four whole-body finishes editable — '+file,()=>{
   const html=readFileSync(new URL('../out/site/lp/'+file,import.meta.url),'utf8')
-  assert.match(html,/504/)
+  assert.match(html,/2,592/)
   const recipe=value=>{
     assert.ok(value.length<=6000)
     const state=JSON.parse(Buffer.from(value,'base64url'))

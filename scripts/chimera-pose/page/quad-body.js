@@ -183,11 +183,12 @@ function limb(l,rear) {
 function coatMesh(l,skin,rib,front,hind) {
   const {dino:d,girth:g,points:p,layer,ridge} = l
   const step=(d?.022:.017)*(l.preview?1.48:1)
-  const ny=Math.ceil(Math.max(front.top,hind.top,p.head[1]+.5,p.chest[1]+.51)/step)+3
+  const ny=Math.ceil(Math.max(front.top,hind?.top??0,p.head[1]+.5,p.chest[1]+.51)/step)+3
   // A borrowed hind limb can extend behind the host's croup. Keep an
   // exterior cell around every sampled cross section, including the blend.
   let left=((d||l.heavy)?.708:.39)*Math.max(1,g),lo=rib.lo,hi=rib.hi
-  for(const leg of [front,hind])for(let j=1;j<ny-1;j++){
+  const legs=hind?[front,hind]:[front]
+  for(const leg of legs)for(let j=1;j<ny-1;j++){
     const row=leg.at(j*step)
     if(!row)continue
     const [,x,z,w,h]=row
@@ -215,7 +216,7 @@ function coatMesh(l,skin,rib,front,hind) {
     }
   }
   // Only sample leg sections within their narrow transition band.
-  for(const leg of [front,hind])for(let j=1;j<ny-1;j++){
+  for(const leg of legs)for(let j=1;j<ny-1;j++){
     const y=j*step,row=leg.at(y)
     if(!row)continue
     const [,x,z,w,h]=row
@@ -243,7 +244,7 @@ function coatMesh(l,skin,rib,front,hind) {
     const leg=z<rib.z+rib.span*.5?hind:front
     const side=x>0?'L':'R'
     const h=upper?(y-upper[1])/upper[3]:-1
-    const row=leg.at(Math.max(y,.003))
+    const row=leg?.at(Math.max(y,.003))
     let bind=rib.bind(z)
     if(row) {
       const [,cx,cz,w,v]=row
@@ -278,7 +279,7 @@ function coatMesh(l,skin,rib,front,hind) {
 }
 
 // Broad articular ends, a slimmer shaft. A stylized internal drawing guide.
-function strut(bones,a,b,width,bind,flat=1) {
+export function strut(bones,a,b,width,bind,flat=1) {
   const rings=[[0,0],[.042,.9],[.109,1],[.26,.64],[.58,.54],[.78,.64],[.912,.99],[.966,.86],[1,0]]
   bones.tube(rings.map(([u,r])=>[...lerp(a,b,u),width*r,width*r*flat]),bind,null,8)
 }
@@ -321,15 +322,18 @@ function spine(l,bones,rib) {
   bones.tube(keel,i=>rib.bind(keel[i][2]),null,8)
   for(const s of ['L','R']) {
     const k=s==='L'?1:-1, a=p['hip'+s], b=p['shoulder'+s]
-    const wing=plus(a,-a[0]*.45,d?.24:.127,d?.145:.111)
-    strut(bones,p.body,wing,rad*1.24,'body',1.65)
-    strut(bones,wing,a,rad*1.35,'body',1.8)
-    const bridge=plus(a,-a[0]*.43,-.04,-.114)
-    strut(bones,bridge,a,rad*1.04,'body')
-    strut(bones,bridge,p.body,rad*.85,'body')
+    if(!l.foreOnly){
+      const wing=plus(a,-a[0]*.45,d?.24:.127,d?.145:.111)
+      strut(bones,p.body,wing,rad*1.24,'body',1.65)
+      strut(bones,wing,a,rad*1.35,'body',1.8)
+      const bridge=plus(a,-a[0]*.43,-.04,-.114)
+      strut(bones,bridge,a,rad*1.04,'body')
+      strut(bones,bridge,p.body,rad*.85,'body')
+    }
     const blade=plus(b,-b[0]*.35,d?.389:.231,d?-.142:-.109)
     bones.tube([[...b,rad*.74,rad*.89],[...lerp(b,blade,.32),rad*.5,rad*1.6],[...lerp(b,blade,.86),rad*.36,rad*3.69],[...blade,rad*.2,rad*2.34]],'chest',null,10)
     for(const ids of [['hip','knee','ankle','toes'],['shoulder','elbow','wrist','fingers']]){
+      if((l.foreOnly||l.hindless)&&ids[0]==='hip')continue
       const [a,b,c,f]=ids.map(id=>p[id+s])
       strut(bones,a,b,rad*1.42,ids[0]+s)
       strut(bones,b,c,rad*.88,ids[1]+s,1.06)
@@ -388,6 +392,7 @@ function paws(l,{skin,bones}) {
   const {dino,points:p,footY:y}=l,d=l.heavy??dino
   for(const id of ['fingersL','fingersR','toesL','toesR']){
     const at=p[id],front=id.startsWith('fingers')
+    if((l.foreOnly||l.hindless)&&!front)continue
     const count=d?3:4, scale=Math.sqrt(l.girth)*(front?(d?1.045:1.13):1)
     for(let n=0;n<count;n++) {
       const side=n*2/(count-1)-1
@@ -446,11 +451,11 @@ function plume(l,{skin,bones}) {
 
 export function quadBody(layout,kit) {
   const legs=layout.heavy===undefined?layout:{...layout,dino:layout.heavy}
-  const rib=trunk(layout),front=limb(legs,false),hind=limb(legs,true)
+  const rib=trunk(layout),front=limb(legs,false),hind=layout.foreOnly||layout.hindless?null:limb(legs,true)
   const roots=coatMesh(layout,kit.skin,rib,front,hind)
   spine(layout,kit.bones,rib)
   paws(layout,kit)
-  plume(layout,kit)
+  if(!layout.foreOnly)plume(layout,kit)
   coatDetail(layout,kit.skin,roots,rib)
 }
 

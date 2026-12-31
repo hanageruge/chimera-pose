@@ -64,7 +64,7 @@ function trunk(l,kit,colors) {
   // An overlapping articulated gorget sits over the top of the cuirass.
   const neck=[[.54,.075,-.008],[.586,.067,-.012],[.633,.055,-.008],[.685,.052,.004],[.738,.057,.018],[.754,.053,.018]]
   const neckBind=y=>bind('chest','neck',smooth(.566,.644,y))
-  for(const m of [kit.skin,paint]){
+  if(l.w.face==='human')for(const m of [kit.skin,paint]){
     m.tube(neck.map(([y,r,z])=>[...pt(0,y,z),g*r*(m===paint?1.012:.96)]),
       i=>neckBind(neck[i][0]),m===paint?i=>shade(skin,i<4?.87:.72):[.18,0,.3],20)
   }
@@ -139,7 +139,7 @@ function trunk(l,kit,colors) {
   bones.tube([[...pt(0,.306,.08),.01],[...pt(0,.47,.084),.018],[...pt(0,.54,.066),.025]],'chest',null,7)
 }
 
-function arm(l,{paint,bones,skin:veil},side,colors){
+export function arm(l,{paint,bones,skin:veil},side,colors){
   const p=l.points,k=side==='L'?1:-1
   const {girth:g,reach:r}=l.w, size=Math.sqrt(g*r)
   const a='shoulder'+side,b='elbow'+side,c='wrist'+side,d='fingers'+side
@@ -363,7 +363,7 @@ function coiffure(l,m,dye,at,line) {
       (.135+ridge)*front*Math.sin(u)-.009)
     return m.vertex(p,head,mix(hair,gloss,.2+.2*Math.sin(a*14+b*3)))
   })
-  const shorter=l.w.wings!=='none'
+  const shorter=l.standalone||l.w.wings!=='none'
   for(const k of [-1,1]){
     const side=rows=>rows.map(([x,...rest])=>[k*x,...rest])
     for(let j=0;j<6;j++){
@@ -403,10 +403,19 @@ function coiffure(l,m,dye,at,line) {
   jewel(m,at(0,.152,.13),.021*h,.036*h,.013*h,head,gem)
 }
 
+// A standalone portrait reuses the same jaw, eyes and crown in the
+// two-bone donor frame. Its shorter hair clears the branching necks.
+export function portraitHead(l,kit) {
+  portrait({...l,standalone:true},kit,palette(l))
+}
+
 export function sculpt(l,kit) {
   const colors=palette(l)
   trunk(l,kit,colors)
   arm(l,kit,'L',colors)
   arm(l,kit,'R',colors)
-  if(l.w.face==='human')portrait(l,kit,colors)
+  if(l.w.face==='human'){
+    portrait(l,kit,colors)
+    kit.primaryEyeVertices=kit.eyes.P.length/3
+  }
 }

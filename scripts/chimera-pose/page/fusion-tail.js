@@ -250,7 +250,7 @@ function ocean(l,kit,frame){
       return hip.clone().add(new V(x*k,y,z).multiplyScalar(size))
     },u=>joint(base,tip,smooth(.23,.64,u)),size,false)
     const foot=new V(...l.points.caudal)
-    vane(kit,(u,v)=>{
+    if(!l.w.fin||l.w.fin==='plain')vane(kit,(u,v)=>{
       const arch=Math.sin(Math.PI*u)
       const x=.002+.033*v+u*(.048+.585*v)+arch*(.213*v-.014)
       const y=.023*v-.003+u*(.047+.306*v*v)+u*u*.036-.039*arch+.008*Math.sin(v*18)*u

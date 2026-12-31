@@ -84,7 +84,7 @@ test('material lock keeps the entire finish and dimensions through mutation and 
     for(const child of kids)assert.deepEqual(readWild(child.w),child.w)
   }
 })
-if(process.env.CHIMERA_ALL_COATS==='1')test('all 504 layouts, every surface face under all three natural finishes',async()=>{
+if(process.env.CHIMERA_ALL_COATS==='1')test('all 2592 layouts, every surface face under all three natural finishes',async()=>{
   const run=render(),seen=new Set()
   async function visit(w,keys=Object.keys(stations)){
     if(keys.length){
@@ -102,5 +102,5 @@ if(process.env.CHIMERA_ALL_COATS==='1')test('all 504 layouts, every surface face
     if(seen.size%100===0)console.log('verified layouts',seen.size)
   }
   await visit(presetFusion('griffin').w)
-  assert.equal(seen.size,504)
+  assert.equal(seen.size,2592)
 })

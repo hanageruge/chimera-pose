@@ -76,6 +76,7 @@ export function quadEngine(normals,posed) {
     for(const name of ['bones','skin','eyes','teeth','shown','nature','paint']) {
       if(kit[name].P.length)geo[name]=kit[name].finish(normals)
     }
+    if(kit.primaryEyeVertices)geo.eyes.primaryCount=kit.primaryEyeVertices
     const b=geo.bones, n=b.P.length/3
     b.part=new Uint8Array(n);b.side=new Uint8Array(n);b.loadId=new Int16Array(n).fill(-1)
     for(let i=0;i<n;i++){
@@ -133,9 +134,10 @@ export function quadEngine(normals,posed) {
     // Project the forefoot, not the hinge, onto the stage for a contact shadow.
     if(layout.kind==='fish'||job.w.base==='fish')out.air=.24
     if(layout.kind==='bird' && (Math.abs(edit.body?.[0]??0)>5 || (edit.wingL?.[0]??0)>22))out.air=.28
-    if(!layout.kind||layout.beast)out.pads=['fingersL','fingersR','toesL','toesR'].map(id=>{
+    if(!layout.kind||layout.beast||layout.pads)out.pads=(layout.pads??['fingersL','fingersR','toesL','toesR']).map(id=>{
       const i=layout.ids.indexOf(id)
-      return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*(layout.beast??layout).footY)
+      const depth=id.startsWith('toes')&&layout.hindFootY?layout.hindFootY:(layout.beast??layout).footY
+      return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*depth)
     })
     if(job.have!==key)out.geo={...m.geo,hide}
     if(job.drag)out.edit=edit

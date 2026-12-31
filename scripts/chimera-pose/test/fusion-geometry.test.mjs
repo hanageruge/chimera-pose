@@ -196,5 +196,5 @@ if(process.env.CHIMERA_ALL_MESHES==='1')test('fusion geometry · every compatibl
     }catch(error){throw new Error(id,{cause:error})}
   }
   await visit(presetFusion('griffin').w)
-  assert.equal(all.size,504)
+  assert.equal(all.size,2592)
 })

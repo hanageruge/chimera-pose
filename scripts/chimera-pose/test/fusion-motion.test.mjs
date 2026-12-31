@@ -8,7 +8,7 @@ import { readWild } from '../out/page/lineage.js'
 import { parseEdit, mirrorEdit } from '../out/page/pose-format.js'
 import { W } from '../out/page/words.js'
 
-// Walk the actual exchange path: torso determines valid faces, bases and limbs.
+// Walk all six structural fields, including every torso/leg pairing.
 function* configurations(w, keys = Object.keys(stations)) {
   if (!keys.length) { yield w; return }
   const [key, ...rest] = keys
@@ -155,7 +155,5 @@ test('fusion · all exchangeable rigs keep joint ranges, URLs and independent br
     checkPoses(l, label)
     checkDrags(l, label)
   }
-  // Two four-legged frames, five heads and three limb choices. The human
-  // frame has six heads and two limb choices. All share 2 bases × 3 wings × 2 head counts.
-  assert.equal(seen.size, (2*5*3+6*2)*2*3*2)
+  assert.equal(seen.size,3*6*6*3*4*2)
 })

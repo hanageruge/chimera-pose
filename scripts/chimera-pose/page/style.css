@@ -263,3 +263,11 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 #coatMore summary {color:#e2c2a7;cursor:pointer;font-size:.9rem;padding:12px 2px;min-height:44px}
 #otherCoats button {min-height:44px;padding-inline:2px}
 #quadCoat [data-nature][aria-pressed=true] {background:var(--bone);color:var(--ink)}
+
+.mixTools {display:grid;grid-template-columns:1.18fr 1fr;gap:7px;margin:2px 0 13px}
+.mixTools button {min-height:48px;padding:6px 4px;gap:6px;line-height:1.28;font-size:.88rem}
+#mixAll {background:#f2b496;border-color:#f2b496;color:#211916;font-weight:700}
+#mixAll small {font-weight:500;font-variant-numeric:tabular-nums}
+#sharkWalker {color:#cce8ed;background:#1a303b;border-color:#345261}
+#pick-leftFace,#pick-rightFace {border-color:#596d75}
+@media(max-width:370px){.mixTools button {font-size:.8rem}#mixAll svg {display:none}}

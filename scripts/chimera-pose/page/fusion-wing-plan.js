@@ -7,7 +7,7 @@ export function extend(l){
   const {frame,wings,span=1,girth=1,wingScale=1}=l.w
   if(wings==='none')return
   const human=frame==='human',trike=frame==='trike',bat=wings==='bat'
-  const size=wingScale*(human ? .87 : trike ? 1.45 : 1.1)
+  const size=wingScale*(human ? .84 : trike ? 1.26 : 1.04)*(bat?.93:1)
   const width=(human ? .123 : trike ? .27 : .143)*girth
   const height=human ? .164*span : (trike ? .264 : .058)*Math.sqrt(girth)
   const depth=human?-.082*girth:(trike ? .335 : .298)*span

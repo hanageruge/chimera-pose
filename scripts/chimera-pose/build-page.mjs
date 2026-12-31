@@ -73,8 +73,8 @@ packed.poses = gzipSync(JSON.stringify(rows), { level: 9 })
 const plain = text => text.replace(/^[ \t]*\/\*\*[\s\S]*?\*\/[ \t]*\n/gm, '').replace(/^[ \t]*\/\/.*\n/gm, '')
 for (const [from, to] of [[here+'page/horse.js','horse.js'],[here+'page/myth.js','myth.js'],[here + 'page/maps.js','maps.js'],[here + 'page/lineage.js','lineage.js'], [here + 'page/crest.js','crest.js'], [here + 'page/engine.js', 'engine.js'], [here + 'page/words.js', 'words.js'], [here + 'page/thumbs.js', 'thumbs.js'], [here + 'page/hide-material.js', 'hide-material.js'], [here + 'page/ui.js', 'ui.js'], [here + 'support.js', 'support.js'], [here + 'animal-hide.js', 'animal-hide.js'], [here + 'hoof-foot.js', 'hoof-foot.js'], [here + 'limbs.js', 'limbs.js'], [here + 'limbs-pose.js', 'limbs-pose.js'], [here + 'page/pose-edit.js', 'pose-edit.js'], [studio + 'page/library-codec.js', 'codec.js'], [three + '/examples/jsm/controls/OrbitControls.js', 'OrbitControls.js']]) copyFileSync(from, page + to)
 
-const quadCommon=['quad-layout.js','quad-rig.js','bird-plan.js','snake-plan.js','fish-plan.js','quad-poses.js','fusion.js','fusion-tail-plan.js','fusion-human-plan.js','fusion-wing-plan.js','fusion-plan.js','fauna.js']
-const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','rig-ports.js','bird-mesh.js','snake-mesh.js','fish-mesh.js','fusion-human.js','fusion-tail.js','fusion-wing.js','fusion-mesh.js','quad-engine.js']
+const quadCommon=['quad-layout.js','quad-rig.js','bird-plan.js','snake-plan.js','fish-plan.js','quad-poses.js','fusion.js','fusion-tail-plan.js','fusion-human-plan.js','fusion-wing-plan.js','fusion-head-plan.js','fusion-cross-plan.js','fusion-legs-plan.js','fusion-talons-plan.js','fusion-plan.js','fauna.js']
+const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','rig-ports.js','bird-mesh.js','snake-mesh.js','fish-mesh.js','fusion-human.js','fusion-tail.js','fusion-wing.js','fusion-head.js','fusion-fin.js','fusion-cross.js','fusion-legs.js','fusion-talons.js','fusion-arms.js','fusion-mesh.js','quad-engine.js']
 used.push({what:'Bird, cobra and shark skeletal layouts, surfaces, attachment frames and editable poses. Independently generated, no third-party creature meshes or motion clips.',license:'own work'})
 const quadUI=['quad-controls.js','fusion-controls.js']
 used.push({what:'Modular chimeras: original armoured humanoid, shared waist ring, articulated tails, head branches and wings. Original poses and presets.',license:'own work'})
@@ -144,8 +144,16 @@ globalThis.monsterHost = {
   data: async sex => data(sex),
   poses: async () => JSON.parse(await new Response(new Blob([data('poses')]).stream().pipeThrough(new DecompressionStream('gzip'))).text()),
   engine: async receive => {
-    try { return await startWorker(URL.createObjectURL(new Blob([text('three'), text('engine')], { type: 'text/javascript' })), receive) }
-    catch { await addScript({ textContent: text('engine') }); return onPage(receive) }
+    // WebKit can assign file pages an opaque origin, where a blob worker
+    // cannot read its own script. Use the inline engine directly in that case.
+    let url
+    try {
+      url = URL.createObjectURL(new Blob([text('three'), text('engine')], { type: 'text/javascript' }))
+      if (location.protocol !== 'file:' || !url.startsWith('blob:null/')) return await startWorker(url, receive)
+    } catch { /* use the inline engine below */ }
+    finally { if (url) URL.revokeObjectURL(url) }
+    await addScript({ textContent: text('engine') })
+    return onPage(receive)
   }
 }
 })()\n`

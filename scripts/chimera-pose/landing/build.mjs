@@ -3,7 +3,7 @@ import { copyFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import { SPECIES } from '../out/page/lineage.js'
 import { animals } from '../out/page/fauna.js'
 import { QUADS } from '../out/page/quad-layout.js'
-import { breeds, presetFusion, exchange } from '../out/page/fusion.js'
+import { breeds, presetFusion, exchange, coreCount, sharkWalker } from '../out/page/fusion.js'
 import { W } from '../page/words.js'
 const order = {
   fiend:'Fiend', minotaur:'Minotaur', alien:'Alien', dragon:'Dragonkin', centaur:'Centaur',
@@ -30,10 +30,13 @@ const fusionLink = (id, changed = false, material = 'none') => {
     state.w = exchange(state.w,slot,value)
     if (!state.w) throw Error(`Incompatible ${slot} on ${id}`)
   }
+  if(changed&&state.w.heads==='three'){
+    state.w=exchange(state.w,'leftFace',state.w.face)
+    state.w=exchange(state.w,'rightFace',state.w.face)
+  }
   if (material !== 'none') Object.assign(state.w,{nature:material,density:.8,growth:1})
   return '../#m='+Buffer.from(JSON.stringify(state)).toString('base64url')
 }
-const total = [2,7,4,4,2,3,6,3,6,3,3,7,30,15,25].reduce((a,b)=>a*b,1).toLocaleString('en-US')
 const paths = {
   arrow:'M4 12h16m-7-7 7 7-7 7', back:'M20 12H4m7-7-7 7 7 7',
   out:'M5 19 19 5M6 5h13v13', close:'M5 5l14 14M19 5 5 19',
@@ -116,13 +119,14 @@ ${trailer?`<a class="watch" href="trailer.mp4" aria-haspopup="dialog"><i>${icon(
 </div></div></section>
 <section class="wrap hybrids" id="hybrids">
 <div class="hybrid-head">
-<div><h2>${t('6体のキメラ、<wbr>504通りの骨格','Six chimeras, 504 body plans')}</h2>
-<p>${t('原型と交換例を見比べて、好きな姿を3Dで編集できます。','Compare the originals and remixes. Choose any creature to start editing it in 3D.')}</p></div>
+<div><h2>${t('キメラの基本構成は<wbr>'+coreCount.toLocaleString('en-US')+'通り','Six chimeras, '+coreCount.toLocaleString('en-US')+' body plans')}</h2>
+<p>${t('頭も脚も自由に交換できます。三つ首なら左右の頭も別々に選べます。','Compare the originals and remixes. Choose any creature to start editing it in 3D.')}</p></div>
 <div class="picks" hidden role="group" aria-label="${t('部位の交換前と交換後','Before and after part swaps')}">
 <button type="button" aria-pressed="true">${t('原型','Originals')}</button><button type="button" aria-pressed="false">${t('交換例','Remixes')}</button>
 </div></div>
 <div class="creature-grid">${previews(false)}</div>
 <div class="creature-grid" hidden>${previews(true)}</div>
+<a class="textlink" href="../#m=${Buffer.from(JSON.stringify(sharkWalker())).toString('base64url')}">${t('サメの頭と人の脚を組み合わせてみる','Try a shark head with human legs')} →</a>
 </section>
 <section class="wrap guide" id="guide">
 <div class="directions">
@@ -172,7 +176,7 @@ ${modes.map(([,name],i)=>`<button aria-pressed="${!i}">${name}</button>`).join('
 </div></section>
 <section id="about" class="wrap info">
 <h2>${t('Chimera Poseについて','About Chimera Pose')}</h2>
-${faq(t('組み合わせは何通り？','How many combinations are there?'),t('キメラは獣と恐竜の胴で360通り、人型の胴で144通り、合計504通りです。頭、下半身、翼、追加の肢、頭の数を数え、長さ、色、素材、姿勢は除いています。別の仕組みを使う二足型では、骨や指の本数、パーツ、色、質感など15項目を掛け合わせると、理論上は'+total+'通りです。細かな長さの調整やポーズは除いています。見た目が似る組み合わせもあります。','The 504 chimera body plans include 360 with beast or dinosaur torsos and 144 with human torsos. They count head types, lower bodies, wings, extra limbs and head counts, excluding size, color, material and pose. In the separate biped editor, fifteen settings such as bone counts, body parts, color and surface yield '+total+' theoretical combinations. This excludes poses and fine adjustments. Some choices may look alike.'))}
+${faq(t('組み合わせは何通り？','How many combinations are there?'),t('キメラの基本構成は胴3種 × 中央の頭6種 × 下半身6種 × 翼3種 × 追加の肢4種 × 頭の数2種で、合計2,592通りです。三つ首の左右の種類、尾の先、体形、素材、ポーズは含みません。','There are 2,592 basic combinations of 3 torsos, 6 central heads, 6 lower bodies, 3 wing options, 4 extra limb options and 2 head counts. Side head species, tail tips, proportions, materials and poses are extra.'))}
 ${faq(t('人型の一部だけ標準に戻すには？','How do I reset one humanoid part?'),t('「骨格」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Skeleton tab (骨格), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
 ${faq(t('スマホで動きが重いときは？','How can I edit on a slower phone?'),t('「骨だけ」で大まかな形を決めてから「皮膚で覆う」に戻すと、つまみを動かす間の計算が軽くなります。体形やポーズは端末内で計算します。','Adjust the proportions in 骨だけ (bones only), then switch back to 皮膚で覆う (skin). The editor computes the shape and pose on your device.'))}
 ${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、人型のポーズはCC0の477件と自作の1,495件です。自作のコード、造形、ポーズ、素材、画像、文書にもCC0を適用します。紹介動画と音楽は対象外です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The humanoid library includes 477 CC0 and 1,495 original poses. Our original code, models, rigs, poses, materials, images and documentation are also dedicated under CC0. The trailer and music are excluded.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../LICENSE.txt">CC0 1.0</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}

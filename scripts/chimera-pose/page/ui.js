@@ -1,5 +1,5 @@
 import { fusionControls } from './fusion-controls.js'
-import { isFusion, presetFusion, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
+import { isFusion, presetFusion, sharkWalker, mixSource, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
 import { animals, isAnimal, isSpecies, variations } from './fauna.js'
 import { isQuad, QUADS, quadVariants, natureTypes } from './quad-layout.js'
 import { fourControls } from './quad-controls.js'
@@ -70,7 +70,9 @@ function decode(text) {
   } catch { return null }
 }
 const store = { get: () => { try { return localStorage.getItem('monster-worlds-trial') } catch { return null } }, set: v => { try { localStorage.setItem('monster-worlds-trial', v) } catch {} } }
-const fromHash = () => { try { return decode(/[#&]m=([\w-]+)/.exec(location.hash)?.[1]) } catch { return null } }
+const fromHash = () => { try {
+  if(location.hash==='#shark')return {...first(),...sharkWalker()}
+  return decode(/[#&]m=([\w-]+)/.exec(location.hash)?.[1]) } catch { return null } }
 const linkNow = () => { let base = ''; try { base = location.href.split('#')[0] } catch {} return base + '#m=' + encode(state) }
 function keep() {
   const code = encode(state)
@@ -177,6 +179,7 @@ function mesh(r, name, d, mat) {
   g.setAttribute('skinIndex', new T.BufferAttribute(d.J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(d.W, 4, true))
   g.setIndex(new T.BufferAttribute(d.F, 1))
   if (d.extra) g.setAttribute('extra', new T.BufferAttribute(d.extra, d.extra.length / (d.P.length / 3)))
+  if (name === 'eyes') g.userData.primaryCount=d.primaryCount
   if (name === 'paint') g.setAttribute('color',g.getAttribute('extra'))
   if (name === 'bones') g.setAttribute('color', new T.BufferAttribute(new Float32Array(d.P.length), 3))
   let m = r.meshes[name]
@@ -189,7 +192,7 @@ function setMatrices(r, M, lift) {
   r.group.position.y = lift; r.group.updateMatrixWorld()
 }
 /** Shows what belongs to the look. The hide is never put on a skin that was not made for it (its cover is in the shape). */
-const mainEyes=(p,w)=>w?.heads==='three'?p.subarray(0,p.length/3):p
+const mainEyes=(p,n)=>n?p.subarray(0,3*n):p
 function dress() {
   const hidden = state.k === 'hide', fits = hidden === !!geoHide, bare = skinRig.meshes.shown, s = skinRig.meshes.skin, lid = skinRig.meshes.lids, e = eyeRig.meshes.eyes
   boneRig.group.visible = !hidden || !fits
@@ -295,7 +298,7 @@ function receive(m) {
     if (m.geo.teeth) mesh(skinRig, 'teeth', m.geo.teeth, material.teeth)
     if (skinRig.meshes.teeth) skinRig.meshes.teeth.userData.there = !!m.geo.teeth
     mesh(eyeRig, 'eyes', m.geo.eyes, material.eyes)
-    material.hide.setSockets(mainEyes(m.geo.eyes.P,state.w),m.geo.skin?.P)
+    material.hide.setSockets(mainEyes(m.geo.eyes.P,m.geo.eyes.primaryCount),m.geo.skin?.P)
     haveKey = m.key
   }
   if (m.report.animal && m.hide!==undefined) geoHide=m.hide
@@ -311,17 +314,18 @@ function receive(m) {
   floor.material=m.pads?animalFloor:plainFloor
   if(m.pads) {
     let x=0,z=0
+    for(const pad of pads)pad.set(0,0,0,1)
     m.pads.forEach(([px,py,pz],i)=>{
       const gap=Math.max(0,py+lift)
       pads[i].set(px,pz,1/(1+gap*11),((state.w?.id==='trike'||state.w?.frame==='trike')?.233:.152)+gap*.28)
-      x+=px*.25;z+=pz*.25
+      x+=px/m.pads.length;z+=pz/m.pads.length
     })
     const radius=Math.max(...m.pads.map(([a,,c])=>Math.hypot(a-x,c-z)))
     floor.position.set(x,-.002,z)
     floor.scale.setScalar(radius+((state.w?.id==='trike'||state.w?.frame==='trike')?.43:.32))
   }
   if (m.key.endsWith('+')) setMatrices(skinRig, m.matrices, lift) // a quick draft leaves the skin as it was until the finger lifts
-  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && (isAnimal(state.w) || poses.get(state.p))
+  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base,state.w.face,state.w.wings,state.w.fin].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && (isAnimal(state.w) || poses.get(state.p))
   fitted = view
   dress()
   // Pose-only replies keep the same part colours and structural loads.
@@ -364,7 +368,7 @@ function place(dir) {
 }
 // In the extended poses the tail runs directly away from the front camera.
 const longCoil = s => s.w?.id==='snake' && s.e?.spine11 && s.e?.spine23 && s.e?.spine34
-const angleOf = s => isFusion(s.w)?(s.w.frame==='human'?s.w.base==='fish'?-57:-24:s.w.heads==='three'?-22:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
+const angleOf = s => isFusion(s.w)?(s.w.heads==='three'?(s.w.frame!=='human'&&['snake','fish'].includes(s.w.base)?-31:-19):s.w.frame==='human'?s.w.base==='fish'?-57:s.w.face==='fish'?-39:-24:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
 function fit(draft, view) {
@@ -700,14 +704,15 @@ function releasePreview(){
   batch?.rt?.dispose()
   if(batch){batch.rt=null;batch.rgba=null}
 }
-function newBatch() {
+function newBatch(mix=false) {
   releasePreview()
   if (!lastResult) return
   const nonce = roll(), id = ++serial
-  const pool=isFusion(state.w)?children(state,nonce):null
+  const parent=mix?mixSource(state):state
+  const pool=isFusion(parent.w)?children(parent,nonce):null
   if(pool&&!pool.length){card('固定を外すか、変異の種類を変えてください。');return}
-  const labels = pool?pool.map(s=>labelChild(state,s,W)):[...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
-  if(hybrid(state.w)) [labels[6],labels[8]]=state.w.id==='centaur'?W.horseTraits:W.mistTraits
+  const labels = pool?pool.map(s=>labelChild(parent,s,W)):[...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
+  if(!pool&&hybrid(state.w)) [labels[6],labels[8]]=state.w.id==='centaur'?W.horseTraits:W.mistTraits
   const kids = labels.map((trait, slot) => {
     const s = pool?pool[slot]:offspring(state,slot,nonce)
     s.r = tidy(s.r)
@@ -718,7 +723,8 @@ function newBatch() {
     }},img,el('span',{textContent:trait}))
     return {s,b,img}
   })
-  batch = {id, kids, i:0, parent:snap()}
+  batch = {id, kids, i:0, parent:snap(), mix}
+  $('breedTitle').textContent=mix?'混ぜた個体を選ぶ':W.chooseChild
   $('offspring').replaceChildren(...kids.map(k=>k.b))
   $('shuffle').disabled = true
   if (!brood.open) brood.showModal()
@@ -771,7 +777,7 @@ function thumbnail(m,s,out) {
       material.eyes.setEyes(IRIS[s.r.eyes?.iris??'amber'],PUPILS.indexOf(s.r.eyes?.kind??'slit'),s.w?.id)
       const layer = layerOf(s)
       for(const [key,mat] of [['paint',material.paint],['nature',naturalMaterials[d.natureKind]],['shown',naturalMaterials[d.natureKind] ?? material.horn],['teeth',material.teeth],['lids',material.lids],[layer,material.hide]]) if(d[key]) mesh(trial,key,d[key],mat)
-      material.hide.setSockets(mainEyes(d.eyes.P,s.w),d.skin?.P)
+      material.hide.setSockets(mainEyes(d.eyes.P,d.eyes.primaryCount),d.skin?.P)
     }
     if (hidden && !d.socket || s.r.eyes?.show!==0) mesh(trial,'eyes',d.eyes,material.eyes)
     trial.group.visible=true; setMatrices(trial,m.matrices,0)
@@ -791,10 +797,12 @@ function thumbnail(m,s,out) {
     ;[skinRig.group,boneRig.group,eyeRig.group,floor].forEach((x,j)=>{x.visible=visible[j]})
     gl.setRenderTarget(prev)
     dress()
-    if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,state.w),skinRig.meshes.skin?.geometry.attributes.position.array)
+    if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,eyeRig.meshes.eyes.geometry.userData.primaryCount),skinRig.meshes.skin?.geometry.attributes.position.array)
   }
 }
-$('mutate').onclick = $('shuffle').onclick = newBatch
+$('mixAll').onclick=()=>newBatch(true)
+$('mutate').onclick=()=>newBatch()
+$('shuffle').onclick=()=>newBatch(batch?.mix)
 $('return').onclick = () => { releasePreview(); batch=null; brood.close() }
 brood.onclose = () => { if(!brood.open) {releasePreview();batch=null} }
 

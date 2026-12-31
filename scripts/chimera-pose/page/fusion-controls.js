@@ -1,5 +1,5 @@
 import { natureTypes } from './quad-layout.js'
-import { isFusion, stations, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
+import { isFusion, sharkWalker, slots as stations, valueAt, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
 
 export function fusionControls({$,el,press,get,set,change,announce}) {
   const box=$('assembly'),fields=$('partChoices'),drawers=$('moreForms'),original=$('baseForms')
@@ -17,6 +17,12 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
       toggle(other,original,false)
     })
   }
+  $('sharkWalker').onclick=()=>change(()=>{
+    const current=get()
+    set({x:current.x,s:current.s,o:1,p:'pose/stand',...sharkWalker()})
+    if(isFusion(current.w)&&current.w.locks.length)announce('見本を開いたので、固定を解除しました。')
+    toggle(other,original,false)
+  })
   const fixed=(k)=>el('button',{type:'button',className:'pin',onclick:()=>change(()=>{
     const w=get().w
     w.locks=w.locks.includes(k)?w.locks.filter(x=>x!==k):[...w.locks,k]
@@ -43,7 +49,7 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
       if(!w)return
       change(()=>set(retainPose(current,w)))
       announce('')
-      if(key==='frame'&&current.w.base!==w.base)announce('胴体に合わせて下半身を「'+stations.base.choices[w.base]+'」に変更しました。')
+      if(key==='heads'&&valueAt(w,key)==='three')announce('左右の頭を別々に選べます。')
     }})
     input.dataset.slot=key
     row.append(el('label',{htmlFor:name,textContent:label}),input,pin)
@@ -59,25 +65,29 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
         return
       }
       const choices=options(w,key)
+      if(key==='face')row.firstChild.textContent=w.heads==='three'?'中央の頭':'頭'
       if(input.dataset.choices!==choices.join()){
         input.dataset.choices=choices.join()
         input.replaceChildren(...choices.map(v=>el('option',{value:v,textContent:stations[key].choices[v]})))
       }
-      input.value=w[key]
+      row.hidden=!choices.length;input.value=valueAt(w,key)
       input.disabled=locked
-      for(const op of input.options)op.disabled=!locked&&op.value!==w[key]&&!exchange(w,key,op.value)
+      for(const op of input.options)op.disabled=!locked&&op.value!==valueAt(w,key)&&!exchange(w,key,op.value)
       for(const k of stations[key].knobs){
         const slider=$('shape-'+k)
         if(slider)slider.disabled=locked
       }
     })
   }
+  const faceRow=$('pick-face').parentElement
+  faceRow.after($('pick-leftFace').parentElement,$('pick-rightFace').parentElement)
+  faceRow.before($('pick-heads').parentElement)
   $('releasePins').onclick=()=>change(()=>{get().w={...get().w,locks:[]}})
   const mode=$('mutationMode')
   mode.replaceChildren(...Object.entries(mutationModes).map(([value,textContent])=>el('option',{value,textContent})))
   mode.onchange=()=>change(()=>{get().w={...get().w,mode:mode.value}})
   const hints={
-    all:'骨格、部位、体形、外皮を組み合わせます。',
+    all:'頭・胴・下半身・翼・尾の先・腕や脚・外皮を混ぜます。',
     size:'同じ部位を保って長さや太さを変えます。',
     parts:'頭、胴体、下半身、翼の組み合わせを変えます。',
     bones:'頭の数、追加の腕や脚、翼の組み合わせを変えます。',
@@ -97,6 +107,8 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
     $('skinMenu').disabled=skinLocked
     $('coatHint').textContent=skinLocked?'「色と外皮」を固定中です。':'頭から翼、手足、尾の先まで一緒に変わります。'
     $('shuffle').textContent=on?'もう一度':words.again
+    $('mixAll').disabled=on&&!unlocked(w,'all').ready
+    $('mixLabel').textContent=on&&w.locks.length?'固定以外を混ぜる':'全部混ぜる'
     if(!on){$('surprise').disabled=false;return}
     controls.forEach(f=>f(s,words))
     $('releasePins').disabled=!w.locks.length

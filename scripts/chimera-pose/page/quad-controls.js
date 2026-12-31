@@ -61,7 +61,8 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
       inputs.push(v=>{
         if(isFusion(v)){
           if(key==='wingScale')input.parentElement.hidden=v.wings==='none'
-          if(key==='reach')input.previousElementSibling.textContent=v.frame==='human'?'腕の長さ':'脚の長さ'
+          if(key==='tailScale')input.parentElement.hidden=v.frame==='human'&&v.base==='human'&&!v.fin
+          if(key==='reach')input.previousElementSibling.textContent=v.frame==='human'?['fish','snake'].includes(v.base)?'腕の長さ':'手足の長さ':'脚の長さ'
         }
         if(key==='ridge')input.parentElement.hidden=!!v.nature; if(!(key in v))return; input.value=Math.round(v[key]*100);update()})
     }

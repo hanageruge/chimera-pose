@@ -6,15 +6,18 @@ const slots=Object.keys(stations)
 const pins=Object.keys(locks)
 const looks=s=>JSON.stringify([signature(s.w),...usableKnobs(s.w).map(k=>s.w[k]),s.c,s.w.nature??s.t])
 
-test('exchange through all three reference hybrids and protect incompatible pinned parts',()=>{
+test('exchange through all three reference hybrids and keep heads and legs on exchanged torsos',()=>{
   let g=presetFusion('griffin').w
-  for(const [k,v] of [['frame','human'],['face','human'],['wings','none']])g=exchange(g,k,v)
+  for(const [k,v] of [['frame','human'],['face','human'],['base','snake'],['wings','none']])g=exchange(g,k,v)
   assert.equal(signature(g),signature(presetFusion('lamia').w))
   const m=exchange(g,'base','fish')
   assert.equal(signature(m),signature(presetFusion('mermaid').w))
   assert.equal(m.enamel,g.enamel)
-  assert.equal(exchange(m,'base','saur'),undefined)
-  for(const pin of ['face','base','frame'])assert.equal(exchange({...m,locks:[pin]},'frame','trike'),undefined)
+  assert.equal(exchange(m,'base','saur').base,'saur')
+  const pinned=exchange({...m,locks:['face','base']},'frame','trike')
+  assert.equal(pinned.face,'human')
+  assert.equal(pinned.base,'fish')
+  assert.equal(exchange({...m,locks:['frame']},'frame','trike'),undefined)
   const cooked=readFusion({...g,locks:['other','wings','wings','base'],base:'unknown',mode:'none',reach:NaN,headScale:83})
   assert.deepEqual(cooked.locks,['base','wings'])
   assert.equal(cooked.base,'snake')

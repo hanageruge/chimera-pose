@@ -247,7 +247,7 @@ export function jaws(kit,p,at,h){
 
 // Closed airfoil sections. Each leading edge is heavy and rounded and
 // tapers to a thin trailing lip. The same sections define skeletal rays.
-function sail(kit,rows,map,bind,reverse=false,caudal=false){
+export function sail(kit,rows,map,bind,reverse=false,caudal=false){
   const section=profile(rows),lo=rows[0][0],hi=rows.at(-1)[0]
   const at=(t,u,r=0)=>{
     const v=lerp(lo,hi,t),[,front,back,width,offset=0]=section(v)
