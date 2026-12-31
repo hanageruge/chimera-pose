@@ -159,7 +159,9 @@ globalThis.monsterHost = {
 })()\n`
 
 // ---------------------------------------------------------------- write
-const html = read(here + 'page/index.html').replace(/FUSION_ART_([a-z]+)/g,(_,id)=>'data:image/jpeg;base64,'+readFileSync(here+'page/fusion-art/'+id+'.jpg').toString('base64')), css = read(here + 'page/style.css')
+const html = read(here + 'page/index.html')
+  .replace('CHIMERA_MARK','data:image/svg+xml;base64,'+readFileSync(here+'landing/media/mark.svg').toString('base64'))
+  .replace(/FUSION_ART_([a-z]+)/g,(_,id)=>'data:image/jpeg;base64,'+readFileSync(here+'page/fusion-art/'+id+'.jpg').toString('base64')), css = read(here + 'page/style.css')
 rmSync(site, { recursive: true, force: true }); mkdirSync(site + 'data', { recursive: true }); mkdirSync(site + 'vendor', { recursive: true })
 const install = "<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Chimera Pose\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"icon-180.png\">\n<link rel=\"icon\" type=\"image/png\" href=\"icon-180.png\">\n<link rel=\"manifest\" href=\"app.webmanifest\">"
 for (const file of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest']) copyFileSync(here + 'page/' + file, site + file)

@@ -1,5 +1,5 @@
 import { fusionControls } from './fusion-controls.js'
-import { isFusion, presetFusion, sharkWalker, mixSource, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
+import { isFusion, presetFusion, slots, sharkWalker, mixSource, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
 import { animals, isAnimal, isSpecies, variations } from './fauna.js'
 import { isQuad, QUADS, quadVariants, natureTypes } from './quad-layout.js'
 import { fourControls } from './quad-controls.js'
@@ -95,7 +95,10 @@ function step(from, to) {
   if (!from.length) return
   to.push(snap()); state = JSON.parse(from.pop()); before = null; keep(); buttons(); show(); ask(false)
 }
-function buttons() { $('undo').disabled = !past.length; $('redo').disabled = !future.length }
+function buttons() {
+  $('undo').disabled = !past.length; $('redo').disabled = !future.length
+  if(review && review.recipe!==snap())clearReview()
+}
 
 // ---------------------------------------------------------------- the scene
 const canvas = $('view'), stage = $('stage')
@@ -150,8 +153,14 @@ let orbiting=false
 orbit.addEventListener('start',()=>{orbiting=true})
 orbit.addEventListener('end',()=>{orbiting=false})
 orbit.addEventListener('change',()=>{if(orbiting)movingView()})
-let queued = false
-const refresh = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; gl.render(scene, cam); poseEdit?.draw(); painted() }) } }
+let queued = 0
+function drawStage(){
+  queued=0
+  gl.render(scene,cam)
+  poseEdit?.draw()
+  painted()
+}
+const refresh = () => { queued ||= requestAnimationFrame(drawStage) }
 let poseEdit = null
 
 const naturalMaterials = Object.fromEntries(['rock','crystal','roots'].map(k=>[k,growthMaterial(k)]))
@@ -349,14 +358,14 @@ function painted() {
 
 // ---------------------------------------------------------------- the camera
 /** Room the controls on the stage take above and below the figure. */
-const space = () => ({ top: Math.max(56, $('notes').offsetHeight ? $('over').offsetTop + $('notes').offsetTop + $('notes').offsetHeight + 4 : $('over').offsetTop + $('top').offsetHeight + 4), bottom: 84 })
+const space = () => ({ top: Math.max(56, $('notes').offsetHeight ? $('over').offsetTop + $('notes').offsetTop + $('notes').offsetHeight + 4 : $('over').offsetTop + $('top').offsetHeight + 4), bottom: 76 })
 const offsetView = () => { const w = stage.clientWidth, h = stage.clientHeight, { top, bottom } = space(); if (w && h) cam.setViewOffset(w, h, 0, (bottom - top) / 2, w, h) }
 /** Where the camera must stand, looking from `dir`, for the whole body to fill the free part of the stage. */
 function place(dir) {
   const m = lastResult, p = m.samples, lift = boneRig.group.position.y, H = stage.clientHeight || 1, W_ = stage.clientWidth || 1, { top, bottom } = space()
   const probe = cam.clone(); probe.position.copy(dir); probe.lookAt(0, 0, 0); probe.updateMatrixWorld()
   const right = new V().setFromMatrixColumn(probe.matrixWorld, 0), up = new V().setFromMatrixColumn(probe.matrixWorld, 1), v = new V()
-  const tan = Math.tan(cam.fov * Math.PI / 360), y = tan * Math.max(.3, (H - top - bottom) / H), x = tan * W_ / H * (isAnimal(state.w)&&W_>640?.812:.9)
+  const tan = Math.tan(cam.fov * Math.PI / 360), y = tan * Math.max(.3, (H - top - bottom) / H), x = tan * W_ / H * (W_>640?.91:.9)
   let l = -Infinity, r = l, a = l, b = l, near = l
   const add = () => { const z = v.dot(dir), h = v.dot(right) / x, k = v.dot(up) / y; l = Math.max(l, z - h); r = Math.max(r, z + h); a = Math.max(a, z - k); b = Math.max(b, z + k); near = Math.max(near, z) }
   for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1] + lift, p[i + 2]); add() }
@@ -392,14 +401,20 @@ function fit(draft, view) {
   const reach = to.position.distanceTo(to.at); if(!lastResult.pads)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
   refresh()
 }
-new ResizeObserver(() => {
+let stageWidth=0, stageHeight=0, stageRatio=0
+function resizeStage() {
   const w = stage.clientWidth, h = stage.clientHeight
-  if (!w || !h) return
+  if (!w || !h || (w===stageWidth && h===stageHeight && stageRatio===devicePixelRatio)) return
+  stageWidth=w; stageHeight=h; stageRatio=devicePixelRatio
   renderScale(inMotion); gl.setSize(w, h, false); cam.aspect = w / h
   offsetView()
   if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) fit(false, null)
-  refresh()
-}).observe(stage)
+  // Resizing clears the WebGL buffer. Paint before the browser composites
+  // the enlarged canvas, including the first frame of a sheet drag.
+  if(queued)cancelAnimationFrame(queued)
+  drawStage()
+}
+new ResizeObserver(resizeStage).observe(stage)
 
 // ---------------------------------------------------------------- touching the figure
 let touch = null
@@ -581,19 +596,19 @@ function buildKnobs() {
 let listPosition = 0
 function open(id) {
   if (!PARTS[id]) return
-  tab('body')
-  if (!part) listPosition = $('tab-body').scrollTop
+  tab('parts')
+  if (!part) listPosition = $('tab-parts').scrollTop
   if (PARTS[id].some(key => value(key, 'L') !== value(key, 'R'))) linked = false
   part = id; $('home').hidden = true; $('detail').hidden = false; $('how').hidden = true
   $('partName').textContent = W.parts[id]; buildKnobs(); show(); paintBones(); partLoad()
-  $('tab-body').scrollTop = 0
+  $('tab-parts').scrollTop = 0
   if (low()) sheet(45)
 }
 function close() {
   const source = $('parts').querySelector('[data-part="' + part + '"]')
   part = null; knobs = []; $('home').hidden = false; $('detail').hidden = true; $('how').hidden = false
   show(); paintBones()
-  $('tab-body').scrollTop = listPosition
+  $('tab-parts').scrollTop = listPosition
   const target = source.hidden ? $('changesOnly') : source
   target.focus({ preventScroll: true })
   target.scrollIntoView({ block: 'nearest' })
@@ -673,7 +688,10 @@ function showLineage() {
   if(hybrid(w)&&animalTab==='tail'){ animalTab='head';buildPicks() }
   for(const b of document.querySelectorAll('[data-set^="feet.kind"]')) b.closest('.limbrow').hidden=hybrid(w)
   $('traits').textContent = isFusion(w)?'':id && !w.generation ? W.shapes[id] : W.tipLine
-  $('lineName').textContent = W.lineage(isFusion(w)?fusionTitle(w):W.races[id],w?.generation)
+  const name=isFusion(w)?fusionTitle(w):W.races[id]
+  $('presetName').textContent = w?.generation ? '第'+w.generation+'世代' : name
+  $('lineName').textContent = isFusion(w)?slots.face.choices[w.face]+' × '+slots.base.choices[w.base]:name??''
+  $('lineName').hidden=!isAnimal(w)
   const pitch = Math.round((state.e?.chest?.[0] || 0)+(state.e?.loin?.[0] || 0))
   $('pitch').max = Math.min(45,5+Math.round(45*60/68*(state.r.lumbar?.count||5)/5))
   $('pitch').value = pitch; $('pitchOut').textContent = pitch+'°'
@@ -699,7 +717,14 @@ $('rollShape').onclick = () => change(()=>{ wildState().seed=roll(); state.k='hi
 // dispose of its meshes immediately, leaving only a flat thumbnail in the dialog.
 const brood = $('breed'), trial = rig()
 trial.group.visible = false
-let batch = null, serial = 0
+// The chooser keeps only its last grid of flat canvases. It can be
+// reopened for comparisons until the selected recipe changes.
+let batch = null, review = null, serial = 0
+function clearReview(){
+  review = null
+  $('reviewMix').hidden = true
+  if(!batch) $('offspring').replaceChildren()
+}
 function releasePreview(){
   batch?.rt?.dispose()
   if(batch){batch.rt=null;batch.rgba=null}
@@ -718,12 +743,20 @@ function newBatch(mix=false) {
     s.r = tidy(s.r)
     const img = el('canvas');img.setAttribute('aria-hidden','true')
     const b = el('button', {type:'button', disabled:true, onclick:()=>{
-      releasePreview(); batch = null; brood.close()
-      change(()=>{state=s})
+      releasePreview()
+      const picked=batch
+      batch=null; review=null; brood.close()
+      change(()=>{state=structuredClone(s)})
+      review={grid:picked, recipe:snap(), current:slot}
+      $('reviewMix').hidden=false
+      if(!$('tab-body').hidden)$('tab-body').scrollTop=0
+      for(const kid of picked.kids) press(kid.b,kid.b===b)
     }},img,el('span',{textContent:trait}))
     return {s,b,img}
   })
+  clearReview()
   batch = {id, kids, i:0, parent:snap(), mix}
+  $('shuffle').textContent=mix?'もう一度混ぜる':'別の候補を見る'
   $('breedTitle').textContent=mix?'混ぜた個体を選ぶ':W.chooseChild
   $('offspring').replaceChildren(...kids.map(k=>k.b))
   $('shuffle').disabled = true
@@ -734,7 +767,7 @@ function nextChild(id) {
   if (!batch || id!==batch.id || !brood.open) return
   if (batch.parent!==snap()) { brood.close(); return }
   const i = batch.i
-  $('progress').textContent = i===batch.kids.length?W.progress(9):'候補を作成中　'+i+' / '+batch.kids.length
+  $('progress').textContent = W.progress(i,batch.kids.length)
   if (i===batch.kids.length) { releasePreview(); $('shuffle').disabled = false; return }
   if (busy || wanted) { requestAnimationFrame(()=>nextChild(id)); return }
   const {s} = batch.kids[i]
@@ -747,7 +780,7 @@ function renderChild(m) {
   try {
     if (m.type==='error') throw Error(m.message)
     thumbnail(m,s,img); b.disabled = false
-  } catch (e) { console.error(e); b.lastChild.textContent = W.trialError }
+  } catch (e) { console.error(e); b.classList.add('failed'); b.lastChild.textContent = W.trialError }
   batch.i++
   requestAnimationFrame(()=>nextChild(id))
 }
@@ -786,7 +819,8 @@ function thumbnail(m,s,out) {
     const data=batch.rgba
     gl.setRenderTarget(rt); gl.render(scene,c); gl.readRenderTargetPixels(rt,0,0,w,h,data)
     out.width=w;out.height=h
-    const ctx=out.getContext('2d'), pix=ctx.createImageData(w,h)
+    // A CPU-backed tile keeps the original pixels across GPU context switches.
+    const ctx=out.getContext('2d',{willReadFrequently:true}), pix=ctx.createImageData(w,h)
     for(let row=0;row<h;row++) pix.data.set(data.subarray((h-1-row)*w*4,(h-row)*w*4),row*w*4)
     ctx.putImageData(pix,0,0)
 
@@ -800,11 +834,25 @@ function thumbnail(m,s,out) {
     if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,eyeRig.meshes.eyes.geometry.userData.primaryCount),skinRig.meshes.skin?.geometry.attributes.position.array)
   }
 }
-$('mixAll').onclick=()=>newBatch(true)
+$('mixAll').onclick=$('mixPinned').onclick=()=>newBatch(true)
+$('reviewMix').onclick=()=>{
+  if(!review||review.recipe!==snap()||brood.open)return
+  // Job IDs keep in-flight renders of a previously closed dialog out.
+  batch=review.grid
+  batch.id=++serial; batch.parent=snap()
+  brood.showModal()
+  batch.kids[review.current].b.focus({preventScroll:true})
+  nextChild(batch.id)
+}
 $('mutate').onclick=()=>newBatch()
 $('shuffle').onclick=()=>newBatch(batch?.mix)
 $('return').onclick = () => { releasePreview(); batch=null; brood.close() }
-brood.onclose = () => { if(!brood.open) {releasePreview();batch=null} }
+brood.onclose = () => {
+  if(!brood.open){
+    releasePreview();batch=null
+    if(!review)clearReview()
+  }
+}
 
 
 // ---------------------------------------------------------------- lists on the screen
@@ -855,36 +903,36 @@ $('restore').onclick = () => { change(() => { state.r = {}; if (state.w) { delet
 $('support').onclick = () => change(() => { state.o = state.o ? 0 : 1; card('') })
 $('look').setAttribute('aria-label', W.lookLabel); $('sex').setAttribute('aria-label', W.sex)
 $('look').replaceChildren(...LOOKS.map(k => el('button', { type: 'button', textContent: W.looks[k], onclick: () => { if (state.k !== k) change(() => { state.k = k }) } })))
-function toolsOpen(on) {
-  $('skinMenu').setAttribute('aria-expanded',on)
-  $('over').classList.toggle('palette',on)
-}
-$('skinMenu').onclick=()=>toolsOpen(!$('over').classList.contains('palette'))
-document.addEventListener('pointerdown',e=>{
-  if (!e.target.closest('#skinMenu,#hides,#surface')) toolsOpen(false)
-})
-document.addEventListener('keydown',e=>{ if(e.key==='Escape')toolsOpen(false) })
+// Color and material are edited together, away from the artwork.
+$('unlockCoat').onclick=()=>change(()=>{state.w.locks=state.w.locks.filter(k=>k!=='skin')})
 $('surface').setAttribute('aria-label', W.surfaceLabel)
 $('surface').replaceChildren(...SURFACES.map(t => el('button', {
   type: 'button', textContent: W.surfaces[t], onclick: () => {
-    if (!state.w?.nature && (state.t ?? 'scales') === t) return
+    if (state.k==='hide' && !state.w?.nature && (state.t ?? 'scales') === t) return
     begin()
+    state.k='hide'
     if(state.w?.nature){delete state.w.nature;delete state.w.density;delete state.w.growth}
     if (t === 'scales') delete state.t
     else state.t = t
-    commit(); show()
-    if (state.w && state.k === 'hide') ask(false, !!lastResult && !isAnimal(state.w)) // Only the surface decoration changes.
+    commit(); show(); ask(false)
   }
 })))
 $('hides').setAttribute('aria-label', W.hideLabel)
-$('hides').replaceChildren(...HIDE_IDS.map(id => { const b = el('button', { type: 'button', className: 'swatch', ariaLabel: W.hides[id], title: W.hides[id], onclick: () => { if (state.c !== id) { begin(); state.c = id; commit(); show() } } }); b.style.setProperty('--c', HIDES[id][0]); return b }))
+$('hides').replaceChildren(...HIDE_IDS.map(id => { const b = el('button', { type: 'button', className: 'swatch', ariaLabel: W.hides[id], title: W.hides[id], onclick: () => { if (state.c !== id||state.k!=='hide') {
+    const reveal=state.k!=='hide'
+    begin(); state.c = id;state.k='hide';commit();show()
+    if(reveal)ask(false)
+  } } }); b.style.setProperty('--c', HIDES[id][0]); return b }))
 $('sex').replaceChildren(...['man', 'woman'].map(k => el('button', { type: 'button', textContent: W[k], onclick: () => { if (state.x !== k) change(() => { state.x = k }) } })))
-$('undo').textContent = '↶ ' + W.undo; $('redo').textContent = '↷ ' + W.redo
+for(const key of ['undo','redo']){
+  $(key).title=W[key]
+  $(key).setAttribute('aria-label',W[key])
+}
 $('undo').onclick = () => step(past, future); $('redo').onclick = () => step(future, past)
 $('whole').onclick = () => { poseEdit.unzoom(); fit(false, state.w ? angleOf(state) : poses.get(state.p)?.view ?? 0) }
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); return }
-  if ($('breed').open) return
+  if ($('breed').open || $('shot').open) return
+  if (e.key === 'Escape' && aside.hidden) { expand(false);return }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/search|text/.test(e.target.type)) { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future) }
 })
 
@@ -894,7 +942,7 @@ $('s').onchange = () => { commit(); show(); ask(false) }
 
 /** Brings every control to the state. */
 function show() {
-  if (isAnimal(state.w) && part) {
+  if (part && (isAnimal(state.w)||!availablePart(part))) {
     part=null; knobs=[]; $('home').hidden=false; $('detail').hidden=true
   }
   showLineage()
@@ -905,10 +953,8 @@ function show() {
   for (const u of picks) u()
   $('support').setAttribute('aria-checked', !!state.o)
   ;[...$('look').children].forEach((b, i) => press(b, LOOKS[i] === state.k))
-  $('skinMenu').hidden = $('surface').hidden = $('hides').hidden = state.k !== 'hide'
-  $('skinMenu').querySelector('span').textContent=natureTypes[state.w?.nature] ?? W.skinMenu
-  $('skinMenu').style.setProperty('--swatch',HIDES[state.c][0])
-  if (state.k!=='hide') toolsOpen(false)
+  $('coatName').textContent= W.hides[state.c]+' · '+(natureTypes[state.w?.nature]??W.surfaces[state.t??'scales'])
+  $('coatName').hidden=!$('unlockCoat').hidden
   ;[...$('surface').children].forEach((b, i) => press(b, !state.w?.nature && SURFACES[i] === (state.t ?? 'scales')))
   ;[...$('hides').children].forEach((b, i) => press(b, HIDE_IDS[i] === state.c))
   dress()
@@ -919,7 +965,6 @@ function show() {
   $('sOut').textContent = state.s.toFixed(1)
   for (const b of document.querySelectorAll('[data-pose]')) press(b, b.dataset.pose === state.p)
   $('legend').hidden = isAnimal(state.w) || !!state.o || state.k === 'hide' || !report
-  $('notes').classList.toggle('beside', state.k === 'hide')
   if (!state.o) return
   $('partLoad').hidden = true
 }
@@ -951,15 +996,50 @@ poseEdit = createPoseEdit({ $, stage, canvas, cam, orbit, state: () => state, ch
   lift: () => boneRig.group.position.y, sheetUp: () => { if (low()) sheet(45) } })
 
 // ---------------------------------------------------------------- tabs and the sheet
-const TABS = ['body', 'pose', 'save']
+const TABS = ['body','parts','coat','pose','save']
 function tab(id) {
-  for (const t of TABS) { $('tab-' + t).hidden = t !== id; $('t-' + t).setAttribute('aria-selected', t === id) }
+  if(aside.hidden)expand(false)
+  if(id!=='parts' && part){
+    part=null;knobs=[];$('home').hidden=false;$('detail').hidden=true;$('how').hidden=isAnimal(state.w)
+    $('tab-parts').scrollTop=listPosition;paintBones()
+  }
+  for (const t of TABS) {
+    const active=t===id
+    $('tab-'+t).hidden=!active
+    $('t-'+t).setAttribute('aria-selected',active)
+    $('t-'+t).tabIndex=active?0:-1
+  }
   if (id !== 'pose' && poseEdit?.mode) poseEdit.check.setMode(false)
+  if(low())sheet(45)
 }
-$('tabs').replaceChildren(...TABS.map(t => el('button', { type: 'button', id: 't-' + t, role: 'tab', textContent: W.tabs[t], onclick: () => { tab(t); if (low()) sheet(45) } })))
+for(const [index,t] of TABS.entries()){
+  const b=$('t-'+t)
+  $('tab-'+t).setAttribute('aria-labelledby',b.id)
+  b.onclick=()=>{
+    if(!$('tab-'+t).hidden)$('tab-'+t).scrollTop=0
+    tab(t)
+  }
+  b.onkeydown=e=>{
+    const n={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:TABS.length-1}[e.key]
+    if(!Number.isInteger(n))return
+    e.preventDefault()
+    const next=TABS[(n+TABS.length)%TABS.length]
+    tab(next);$('t-'+next).focus()
+  }
+}
+function expand(on){
+  aside.hidden=on
+  const label=on?'編集パネルを表示':'3Dを大きく表示'
+  $('expand').setAttribute('aria-pressed',on)
+  $('expand').setAttribute('aria-label',label)
+  $('expand').title=label
+  resizeStage()
+}
+$('expand').onclick=()=>expand(!aside.hidden)
 const main = document.querySelector('main'), aside = document.querySelector('aside'), grip = $('grip')
 const low = () => grip.offsetParent && aside.offsetHeight < 140
 const sheet = to => aside.style.setProperty('--sheet', Math.max(0, Math.min(100, to)) + '%')
+new ResizeObserver(()=>grip.setAttribute('aria-valuenow',Math.round(100*aside.clientHeight/Math.max(1,main.clientHeight)))).observe(aside)
 let pull = null
 grip.setAttribute('aria-label', W.grip)
 // WebKit can retarget the synthetic click to a preset that just moved under the finger.
@@ -968,6 +1048,7 @@ grip.addEventListener('touchend', e => e.preventDefault(), { passive: false })
 grip.addEventListener('pointerdown', e => { pull = { id: e.pointerId, y: e.clientY, h: aside.offsetHeight, moved: false }; grip.setPointerCapture(e.pointerId) })
 grip.addEventListener('pointermove', e => { if (pull?.id !== e.pointerId) return; const d = pull.y - e.clientY; if (Math.abs(d) > 6) pull.moved = true; if (pull.moved) sheet(100 * (pull.h + d) / main.clientHeight) })
 grip.addEventListener('pointerup', () => { if (pull && !pull.moved) sheet(low() ? 45 : aside.offsetHeight > main.clientHeight * .5 ? 45 : 70); pull = null })
+grip.onpointercancel=()=>{pull=null}
 grip.onkeydown = e => { const d = { ArrowUp: 8, ArrowDown: -8 }[e.key]; if (d) { e.preventDefault(); sheet(100 * aside.offsetHeight / main.clientHeight + d) } }
 
 // ---------------------------------------------------------------- saving
@@ -1002,30 +1083,54 @@ function picture(clear, mode) {
   refresh()
   return out
 }
-let shot = null
-function save(clear,mode) {
-  if (!lastResult) return
-  const filename = mode ? 'chimera-pose-'+mode+'.png' : 'chimera-pose.png'
-  picture(clear,mode).toBlob(blob => {
-    if (!blob) return card(W.failed)
+let shot = null, saving = false
+const saveButtons = ['png','pngClear','depth','edge'].map($)
+async function save(button,clear,mode) {
+  if (saving || $('shot').open) return
+  if (!lastResult || busy || wanted) return card(W.waitForModel)
+  saving = true
+  button.setAttribute('aria-busy','true')
+  for (const b of saveButtons) b.disabled = true
+  try {
+    const filename = mode ? 'chimera-pose-'+mode+'.png' : 'chimera-pose.png'
+    const blob = await new Promise(resolve => picture(clear,mode).toBlob(resolve, 'image/png'))
+    if (!blob) throw Error('PNG export')
+    if ($('tab-save').hidden) return
     if (shot) URL.revokeObjectURL(shot.url)
-    shot = { blob, filename, url: URL.createObjectURL(blob) }
-    $('shotDown').download=filename; $('shotImg').src = shot.url; $('shotDown').href = shot.url; $('shot').hidden = false
+    shot = { blob, filename, url: URL.createObjectURL(blob), button }
+    const title = W[mode || (clear ? 'savePngClear' : 'savePng')] + ' PNG'
+    $('shotTitle').textContent = title
+    $('shotImg').alt = title
+    $('shotDown').download = filename; $('shotImg').src = shot.url; $('shotDown').href = shot.url
     let share = false
     try { share = !!navigator.canShare?.({ files: [new File([blob], filename, { type: 'image/png' })] }) } catch {}
     $('shotShare').hidden = !share
-    $('shotClose').focus()
-  }, 'image/png')
+    $('shot').hidden = false
+    $('shot').showModal()
+  } catch {
+    $('shot').hidden = true
+    card(W.saveFailed)
+  } finally {
+    for (const b of saveButtons) b.disabled = false
+    button.removeAttribute('aria-busy')
+    saving = false
+  }
 }
-for (const mode of ['depth','edge']) $(mode).onclick = () => save(true,mode)
-const closeShot = () => { $('shot').hidden = true }
-$('png').onclick = () => save(false); $('pngClear').onclick = () => save(true)
+for (const b of saveButtons) b.onclick = () => save(b, b.id !== 'png', ['edge','depth'].includes(b.id) ? b.id : undefined)
+const closeShot = () => $('shot').close()
+$('shot').onclose = () => {
+  if ($('shot').open) return
+  $('shot').hidden = true
+  shot?.button.focus({preventScroll:true})
+}
 $('shotClose').onclick = closeShot
 $('shotShare').onclick = () => navigator.share({ files: [new File([shot.blob], shot.filename, { type: 'image/png' })] }).catch(() => {})
+$('link').setAttribute('aria-label',W.linkLabel)
 $('copy').onclick = async () => {
   const link = $('link')
   link.value = linkNow()
   try { await navigator.clipboard.writeText(link.value); $('copied').textContent = W.copied } catch {
+    $('linkDetails').open = true
     link.focus(); link.select()
     let ok = false; try { ok = document.execCommand('copy') } catch {}
     $('copied').textContent = ok ? W.copied : W.copyHand
@@ -1034,7 +1139,7 @@ $('copy').onclick = async () => {
 
 // ---------------------------------------------------------------- start
 addEventListener('hashchange', () => { const s = fromHash(); if (s && !same(s, state)) change(() => { state = s }) })
-globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !busy && !wanted && !pending && !stats.drawing, cam, orbit } // for checks
+globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !busy && !wanted && !pending && !stats.drawing && !queued, cam, orbit } // for checks
 tab('body'); buttons(); show()
 let library
 function humanLibrary(){

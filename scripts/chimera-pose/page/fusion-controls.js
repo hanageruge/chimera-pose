@@ -1,10 +1,11 @@
 import { natureTypes } from './quad-layout.js'
-import { isFusion, sharkWalker, slots as stations, valueAt, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
+import { isFusion, slots as stations, valueAt, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
 
 export function fusionControls({$,el,press,get,set,change,announce}) {
   const box=$('assembly'),fields=$('partChoices'),drawers=$('moreForms'),original=$('baseForms')
   const toggle=(b,wrap,open)=>{wrap.hidden=!open;b.setAttribute('aria-expanded',String(open))}
   const more=$('moreChimeras')
+  if (matchMedia('(min-width:1050px) and (min-height:700px)').matches) toggle(more,drawers,true)
   more.onclick=()=>toggle(more,drawers,drawers.hidden)
   const other=$('otherForms')
   other.onclick=()=>toggle(other,original,original.hidden)
@@ -17,12 +18,6 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
       toggle(other,original,false)
     })
   }
-  $('sharkWalker').onclick=()=>change(()=>{
-    const current=get()
-    set({x:current.x,s:current.s,o:1,p:'pose/stand',...sharkWalker()})
-    if(isFusion(current.w)&&current.w.locks.length)announce('見本を開いたので、固定を解除しました。')
-    toggle(other,original,false)
-  })
   const fixed=(k)=>el('button',{type:'button',className:'pin',onclick:()=>change(()=>{
     const w=get().w
     w.locks=w.locks.includes(k)?w.locks.filter(x=>x!==k):[...w.locks,k]
@@ -35,15 +30,8 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
     const row=el('div',{className:'choosePart'})
     const name='pick-'+key
     const input=key==='skin'?el('button',{type:'button',id:name,onclick:()=>{
-      if(get().k!=='hide')change(()=>{get().k='hide'})
-      if($('skinMenu').getClientRects().length){
-        if($('skinMenu').getAttribute('aria-expanded')!=='true')$('skinMenu').click()
-        $('skinMenu').focus()
-      }else{
-        const current=$('surface').querySelector('[aria-pressed=true]')
-        current?.focus()
-        announce('左の色と右の質感を選べます。')
-      }
+      $('t-coat').click()
+      $('t-coat').focus({preventScroll:true})
     }}):el('select',{id:name,onchange:ev=>{
       const current=get(),w=exchange(current.w,key,ev.target.value)
       if(!w)return
@@ -58,6 +46,7 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
       const w=s.w,locked=w.locks.includes(key)
       press(pin,locked)
       pin.textContent=locked?'固定中':'固定'
+      pin.title=locked?'固定を解除':'この部位を残して混ぜる'
       pin.setAttribute('aria-label',label+(locked?'の固定を解除':'を固定'))
       if(key==='skin'){
         input.textContent=words.hides[s.c]+'・'+(natureTypes[w.nature]??words.surfaces[s.t??'scales'])
@@ -104,14 +93,25 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
     const skinLocked=on&&w.locks.includes('skin')
     for(const node of $('quadCoat').querySelectorAll('button,input'))node.disabled=skinLocked
     for(const id of ['surface','hides'])for(const button of $(id).children)button.disabled=skinLocked
-    $('skinMenu').disabled=skinLocked
+    $('unlockCoat').hidden=!skinLocked
     $('coatHint').textContent=skinLocked?'「色と外皮」を固定中です。':'頭から翼、手足、尾の先まで一緒に変わります。'
-    $('shuffle').textContent=on?'もう一度':words.again
     $('mixAll').disabled=on&&!unlocked(w,'all').ready
     $('mixLabel').textContent=on&&w.locks.length?'固定以外を混ぜる':'全部混ぜる'
-    if(!on){$('surprise').disabled=false;return}
+    if(!on){
+      $('t-parts').classList.remove('pinned')
+      $('t-parts').removeAttribute('aria-label')
+      $('surprise').disabled=false
+      return
+    }
     controls.forEach(f=>f(s,words))
-    $('releasePins').disabled=!w.locks.length
+    const count=w.locks.length
+    $('mixPinned').hidden=$('releasePins').hidden=!count
+    $('mixPinned').disabled=$('mixAll').disabled
+    $('partHeading').textContent=count?count+'か所固定':'部位の交換'
+    $('releasePins').textContent='全解除'
+    $('releasePins').setAttribute('aria-label','部位の固定をすべて解除')
+    $('t-parts').classList.toggle('pinned',!!count)
+    $('t-parts').setAttribute('aria-label',count?'部位、'+count+'か所を固定中':'部位')
     $('quadReset').disabled=Object.entries(stations).every(([k,v])=>w.locks.includes(k)||v.knobs.every(d=>w[d]===1))
     mode.value=w.mode
     const ready=unlocked(w).ready

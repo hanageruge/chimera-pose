@@ -133,7 +133,7 @@ ${trailer?`<a class="watch" href="trailer.mp4" aria-haspopup="dialog"><i>${icon(
 <p class="eyebrow">${t('使い方','How it works')}</p>
 <h2>${t('残す部位を決めて、<br>次の一体へ。','Keep your favorite parts. <wbr>Change the rest.')}</h2>
 <ol>
-<li><h3>${t('部位を交換して固定する','Swap and lock parts')}</h3><p>${t('キメラを開き、「骨格」の「部位の交換」で頭や下半身、翼を選びます。残したい部位は横の「固定」を押してください。','Open a chimera. In 骨格 (Skeleton), find 部位の交換 to swap the head, lower body or wings. Tap 固定 to lock a part.')}</p></li>
+<li><h3>${t('部位を交換して固定する','Swap and lock parts')}</h3><p>${t('キメラを開き、「部位」で頭や下半身、翼を選びます。残したい部位は横の「固定」を押してください。','Open a chimera. Use 部位 (Parts) to swap the head, lower body or wings. Tap 固定 to lock a part.')}</p></li>
 <li><h3>${t('5種類の突然変異から選ぶ','Choose a mutation')}</h3><p>${t('体形を変える「小変異」、部位・骨格・素材の変異、すべてを組み合わせる「完全変異」があります。「突然変異」で最大9体を見比べられます。','Choose proportions, parts, skeleton, material or a mix of all four. Tap 突然変異 (Mutate) to compare up to nine variations.')}</p></li>
 <li><h3>${t('翼や尾を動かす','Pose the wings or tail')}</h3><p>${t('「ポーズ」で6つの姿勢から選びます。「合体した体を動かす」を押し、大きな点をドラッグ。背景をなぞると視点が回ります。','In ポーズ (Pose), select 合体した体を動かす and drag a large dot. Each chimera also has six preset poses. Drag the background to orbit.')}</p></li>
 </ol></div>
@@ -177,7 +177,7 @@ ${modes.map(([,name],i)=>`<button aria-pressed="${!i}">${name}</button>`).join('
 <section id="about" class="wrap info">
 <h2>${t('Chimera Poseについて','About Chimera Pose')}</h2>
 ${faq(t('組み合わせは何通り？','How many combinations are there?'),t('キメラの基本構成は胴3種 × 中央の頭6種 × 下半身6種 × 翼3種 × 追加の肢4種 × 頭の数2種で、合計2,592通りです。三つ首の左右の種類、尾の先、体形、素材、ポーズは含みません。','There are 2,592 basic combinations of 3 torsos, 6 central heads, 6 lower bodies, 3 wing options, 4 extra limb options and 2 head counts. Side head species, tail tips, proportions, materials and poses are extra.'))}
-${faq(t('人型の一部だけ標準に戻すには？','How do I reset one humanoid part?'),t('「骨格」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Skeleton tab (骨格), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
+${faq(t('人型の一部だけ標準に戻すには？','How do I reset one humanoid part?'),t('「部位」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Parts tab (部位), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
 ${faq(t('スマホで動きが重いときは？','How can I edit on a slower phone?'),t('「骨だけ」で大まかな形を決めてから「皮膚で覆う」に戻すと、つまみを動かす間の計算が軽くなります。体形やポーズは端末内で計算します。','Adjust the proportions in 骨だけ (bones only), then switch back to 皮膚で覆う (skin). The editor computes the shape and pose on your device.'))}
 ${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、人型のポーズはCC0の477件と自作の1,495件です。自作のコード、造形、ポーズ、素材、画像、文書にもCC0を適用します。紹介動画と音楽は対象外です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The humanoid library includes 477 CC0 and 1,495 original poses. Our original code, models, rigs, poses, materials, images and documentation are also dedicated under CC0. The trailer and music are excluded.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../LICENSE.txt">CC0 1.0</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}
 </section>
