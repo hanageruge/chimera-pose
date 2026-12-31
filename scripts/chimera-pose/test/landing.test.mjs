@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { SPECIES } from '../out/page/lineage.js'
+import { QUADS } from '../out/page/quad-layout.js'
 import { W } from '../page/words.js'
 
 for (const file of ['index.html', 'en.html']) test('LP links to editable presets and ships no film by default — '+file, () => {
@@ -10,6 +11,9 @@ for (const file of ['index.html', 'en.html']) test('LP links to editable presets
   assert.doesNotMatch(html,/「•」|dot after a body part/)
   assert.match(html,/標準と違う部位だけ表示.*標準に戻す/)
   const links = [...html.matchAll(/data-id="([a-z]+)" href="\.\.\/#m=([\w-]+)"/g)]
+  const quads = [...html.matchAll(/data-quad="([a-z]+)" href="\.\.\/#m=([\w-]+)"/g)]
+  assert.deepEqual(quads.map(m=>m[1]).sort(),Object.keys(QUADS).sort())
+  for (const [,id,value] of quads) assert.deepEqual(JSON.parse(Buffer.from(value,'base64url')), QUADS[id])
   assert.equal(links.length,14)
   assert.deepEqual(links.map(m=>m[1]).sort(), Object.keys(SPECIES).sort())
   for (const [,id,value] of links) {

@@ -1,5 +1,7 @@
 // The heavy work, away from the screen: recipe -> support() -> withSupport() -> make() -> Body -> pose.
 // Runs in a Web Worker (or, where none can start, on the page itself). Messages in, plain typed arrays out.
+import { quadEngine } from './quad-engine.js'
+import { isQuad } from './quad-layout.js'
 import { mythForm } from './myth.js'
 import { crest } from './crest.js'
 import { make, withSupport, reweight } from './make.js'
@@ -74,6 +76,7 @@ function posed(M, P, J, W, step, box, sample = step) {
 
 export function createEngine(post) {
   const sources = {}
+  const four = quadEngine(normals,posed)
   let last = null // the body made last: a new pose alone does not make it again
 
   let animals = null // the animal skulls, one set for both bodies
@@ -266,7 +269,16 @@ export function createEngine(post) {
 
   let queue = Promise.resolve()
   async function handle(job) {
-    if (job.type === 'load') { await load(job.sex, job.gz, job.animals); return post({ type: 'loaded', sex: job.sex }) }
+    if (job.type === 'load') {
+      if(job.sex==='animals') animals ??= await inflate(job.animals)
+      else await load(job.sex, job.gz, job.animals)
+      return post({ type: 'loaded', sex: job.sex })
+    }
+    if (isQuad(job.w)) {
+      const start=performance.now(), out=four(job,animals)
+      out.ms=performance.now()-start
+      return post(out,[out.matrices,out.samples,out.part,out.side,out.load].map(a=>a.buffer))
+    }
     const hybrid = job.w?.id === 'ghost' || job.w?.id === 'centaur'
     if(hybrid) {
       // Never apply a human lower limb recipe to the proxy below the join.

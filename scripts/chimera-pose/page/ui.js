@@ -1,3 +1,5 @@
+import { isQuad, QUADS, quadVariants, natureTypes } from './quad-layout.js'
+import { fourControls } from './quad-controls.js'
 import { guideMap } from './maps.js'
 // The screen: a figure in 3D and a panel to reshape, pose and save it. The calculations run in engine.js.
 import { SPECIES, readWild, offspring, scaleOf, hybrid } from './lineage.js'
@@ -8,7 +10,7 @@ import { W } from './words.js'
 import { HEAD_THUMBS } from './thumbs.js'
 import { EYE_SCHEMA, IRIS, PUPILS } from './eyes.js'
 import { HIDES, HIDE_IDS } from './hide.js'
-import { hideMaterial, eyeMaterial, hornMaterial } from './hide-material.js'
+import { hideMaterial, eyeMaterial, hornMaterial, growthMaterial } from './hide-material.js'
 import { parseEdit } from './pose-format.js'
 import { createPoseEdit } from './pose-edit.js'
 
@@ -48,7 +50,7 @@ function tidy(r) {
 }
 const LOOKS = ['bones', 'both', 'hide']
 const SURFACES = ['scales', 'smooth', 'fur']
-const layerOf = s => s.t === 'fur' ? 'mane' : s.t === 'smooth' ? 'pebble' : 'plate'
+const layerOf = s => s.w?.nature ? 'pebble' : s.t === 'fur' ? 'mane' : s.t === 'smooth' ? 'pebble' : 'plate'
 const first = () => ({ r: tidy(SAMPLES[0].recipe), x: 'man', p: 'pose/stand', o: 1, s: 2, k: 'both', c: HIDE_IDS[0] })
 let state = first(), past = [], future = [], before = null, linked = true, part = null
 
@@ -80,6 +82,7 @@ const begin = () => { before ??= snap() }
 function commit() {
   if (before && before !== snap()) { past.push(before); if (past.length > 80) past.shift(); future = []; keep() }
   before = null; buttons()
+  if (isQuad(state.w)) showFour()
 }
 /** One change that can be undone. */
 function change(f) { begin(); f(); commit(); show(); ask(false) }
@@ -97,6 +100,28 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 80), sun 
 sun.position.set(-1, 4, 3); back.position.set(2.5, 2.2, -3)
 scene.add(new T.HemisphereLight(0xe5e9ff, 0x483947, 1.44), sun, back)
 const floor = new T.Mesh(new T.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x262a34, transparent: true, opacity: .8 }))
+// Four fading contact patches, all in the existing floor draw call. They
+// disappear with the floor in transparent, depth and line-art exports.
+const plainFloor=floor.material
+const pads=Array.from({length:4},()=>new T.Vector4())
+const animalFloor=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{pads:{value:pads}},
+  vertexShader:`varying vec2 ground; varying vec2 disc;
+    void main(){vec4 world=modelMatrix*vec4(position,1.);ground=world.xz;disc=position.xz;
+      gl_Position=projectionMatrix*viewMatrix*world;}`,
+  fragmentShader:`uniform vec4 pads[4]; varying vec2 ground; varying vec2 disc;
+    void main(){
+      float shade=.0;
+      for(int i=0;i<4;i++){
+        vec2 v=(ground-pads[i].xy)/pads[i].w;
+        shade+=exp(-dot(v,v)*1.65)*pads[i].z;
+      }
+      float r=length(disc);
+      vec3 base=mix(vec3(.078,.091,.113),vec3(.169,.187,.221),smoothstep(.13,1.,r));
+      gl_FragColor=vec4(pow(base*(1.-.9*min(1.,shade)),vec3(2.2)),.93*(1.-smoothstep(.85,1.,r)));
+      #include <colorspace_fragment>
+    }`
+})
 floor.renderOrder = -1; floor.position.y = -.002; scene.add(floor)
 cam.position.set(1.7, 1.0, 4.2)
 const orbit = new OrbitControls(cam, canvas)
@@ -106,6 +131,7 @@ let queued = false
 const refresh = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; gl.render(scene, cam); poseEdit?.draw(); painted() }) } }
 let poseEdit = null
 
+const naturalMaterials = Object.fromEntries(['rock','crystal','roots'].map(k=>[k,growthMaterial(k)]))
 const material = {
   bones: new T.MeshStandardMaterial({ vertexColors: true, roughness: .72 }),
   veil: new T.MeshStandardMaterial({ color: 0xa9b0c8, roughness: .6, transparent: true, opacity: .25, depthWrite: false }),
@@ -132,7 +158,7 @@ function mesh(r, name, d, mat) {
   if (name === 'bones') g.setAttribute('color', new T.BufferAttribute(new Float32Array(d.P.length), 3))
   let m = r.meshes[name]
   if (!m) { m = r.meshes[name] = new T.SkinnedMesh(g, mat); r.group.add(m); m.bindMode = 'detached'; m.bind(r.skeleton, new T.Matrix4()); m.frustumCulled = false }
-  else { m.geometry.dispose(); m.geometry = g }
+  else { m.geometry.dispose(); m.geometry = g; m.material = mat }
   m.renderOrder = mat === material.veil ? 2 : 0
 }
 function setMatrices(r, M, lift) {
@@ -146,6 +172,7 @@ function dress() {
   skinRig.group.visible = state.k !== 'bones' && fits
   if (s) { s.material = hidden ? material.hide : material.veil; s.renderOrder = hidden ? 0 : 2 }
   if (lid) lid.visible = hidden && lid.userData.there
+  if (skinRig.meshes.nature) skinRig.meshes.nature.visible = hidden && skinRig.meshes.nature.userData.there
   if (bare) bare.visible = hidden && bare.userData.there
   if (skinRig.meshes.teeth) skinRig.meshes.teeth.visible = hidden && skinRig.meshes.teeth.userData.there
   if (e) e.visible = fits && (hidden && !geoSocket || state.r.eyes?.show !== 0)
@@ -153,8 +180,8 @@ function dress() {
     const b = skinRig.meshes[id]
     if (b) b.visible = hidden && b.userData.there && (state.t || 'scales') === ({plate:'scales',mane:'fur',pebble:'smooth'})[id]
   }
-  material.hide.setHide(HIDES[state.c], state.t, state.w?.id)
-  material.lids.setHide(HIDES[state.c], state.t, state.w?.id)
+  material.hide.setHide(HIDES[state.c], state.w?.nature ?? state.t, state.w?.id)
+  material.lids.setHide(HIDES[state.c], state.w?.nature ?? state.t, state.w?.id)
   material.eyes.setEyes(IRIS[state.r.eyes?.iris ?? 'amber'], PUPILS.indexOf(state.r.eyes?.kind ?? 'slit'), state.w?.id)
   refresh()
 }
@@ -188,15 +215,36 @@ function ask(draft, live = false) { // live: only the pose changes while a finge
   wanted = { draft, live, at: wanted?.at ?? performance.now() } // the oldest change not yet in the picture
   send()
 }
+// The wolf is generated entirely in code. The trike needs the skull data,
+// but neither animal uses human meshes or their precomputed skin weights.
+const requiredData=()=>state.w?.id==='wolf' ? null : state.w?.id==='trike' ? 'animals' : state.x
+async function loadData(key) {
+  const [gz,animals] = await Promise.all([
+    key==='animals' ? null : host.data(key),
+    loaded.animals ? null : host.data('animals')
+  ])
+  await new Promise((done,fail)=>{
+    loaded[key+'!']={done,fail}
+    engine.post({type:'load',sex:key,gz,animals},[gz,animals].filter(Boolean))
+  })
+  if(animals) loaded.animals=true
+}
 async function send() {
   if (busy || !wanted || !engine) return
-  const { draft, live, at } = wanted, sex = state.x
+  const { draft, live, at } = wanted, sex = state.x, key=requiredData()
   wanted = null; busy = { draft, live, at }
   busyTimer ||= setTimeout(() => { $('busy').hidden = false }, 250)
-  try {
-    loaded[sex] ??= Promise.all([host.data(sex), host.data('animals')]).then(([gz, animals]) => new Promise((done, fail) => { loaded[sex + '!'] = { done, fail }; engine.post({ type: 'load', sex, gz, animals }, [gz, animals]) }))
-    await loaded[sex]
-  } catch (e) { delete loaded[sex]; console.error(e); return failed() }
+  if(key) {
+    try {
+      loaded[key] ??= loadData(key)
+      await loaded[key]
+    } catch (e) {
+      delete loaded[key]; console.error(e); failed()
+      if(wanted) send()
+      return
+    }
+    if(key!==requiredData()){busy=null;return send()}
+  }
   const row = poses.get(state.p) ?? poses.get('pose/stand')
   const joint = poseEdit.job(floorY)
   busy.drag = joint.drag
@@ -213,7 +261,7 @@ function receive(m) {
     geo = m.geo.bones; mesh(boneRig, 'bones', geo, material.bones)
     if (m.geo.skin) { geoHide = m.geo.hide; mesh(skinRig, 'skin', m.geo.skin, geoHide ? material.hide : material.veil) }
     geoSocket = m.geo.socket
-    for (const [name, mat] of [['lids', material.lids], ['shown', material.horn], ['plate',material.hide], ['mane',material.hide], ['pebble',material.hide]]) {
+    for (const [name, mat] of [['nature',naturalMaterials[m.geo.natureKind]], ['lids', material.lids], ['shown', naturalMaterials[m.geo.natureKind] ?? material.horn], ['plate',material.hide], ['mane',material.hide], ['pebble',material.hide]]) {
       if (m.geo[name]) mesh(skinRig, name, m.geo[name], mat)
       if (skinRig.meshes[name]) skinRig.meshes[name].userData.there = !!m.geo[name]
     }
@@ -231,6 +279,18 @@ function receive(m) {
   const lift = m.air - floorY
   setMatrices(boneRig, m.matrices, lift); setMatrices(eyeRig, m.matrices, lift)
   eyesNow = m.eyes
+  floor.material=m.pads?animalFloor:plainFloor
+  if(m.pads) {
+    let x=0,z=0
+    m.pads.forEach(([px,py,pz],i)=>{
+      const gap=Math.max(0,py+lift)
+      pads[i].set(px,pz,1/(1+gap*11),(state.w?.id==='trike'?.233:.152)+gap*.28)
+      x+=px*.25;z+=pz*.25
+    })
+    const radius=Math.max(...m.pads.map(([a,,c])=>Math.hypot(a-x,c-z)))
+    floor.position.set(x,-.002,z)
+    floor.scale.setScalar(radius+(state.w?.id==='trike'?.43:.32))
+  }
   if (m.key.endsWith('+')) setMatrices(skinRig, m.matrices, lift) // a quick draft leaves the skin as it was until the finger lifts
   const view = state.p + state.x + (state.w?.id ?? ''), turn = view !== fitted && poses.get(state.p)
   fitted = view
@@ -263,7 +323,7 @@ function place(dir) {
   const m = lastResult, p = m.samples, lift = boneRig.group.position.y, H = stage.clientHeight || 1, W_ = stage.clientWidth || 1, { top, bottom } = space()
   const probe = cam.clone(); probe.position.copy(dir); probe.lookAt(0, 0, 0); probe.updateMatrixWorld()
   const right = new V().setFromMatrixColumn(probe.matrixWorld, 0), up = new V().setFromMatrixColumn(probe.matrixWorld, 1), v = new V()
-  const tan = Math.tan(cam.fov * Math.PI / 360), y = tan * Math.max(.3, (H - top - bottom) / H), x = tan * W_ / H * .9
+  const tan = Math.tan(cam.fov * Math.PI / 360), y = tan * Math.max(.3, (H - top - bottom) / H), x = tan * W_ / H * (isQuad(state.w)&&W_>640?.812:.9)
   let l = -Infinity, r = l, a = l, b = l, near = l
   const add = () => { const z = v.dot(dir), h = v.dot(right) / x, k = v.dot(up) / y; l = Math.max(l, z - h); r = Math.max(r, z + h); a = Math.max(a, z - k); b = Math.max(b, z + k); near = Math.max(near, z) }
   for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1] + lift, p[i + 2]); add() }
@@ -273,18 +333,17 @@ function place(dir) {
   at.addScaledVector(dir, v.set((x0 + x1) / 2, (y0 + y1) / 2 + lift, (z0 + z1) / 2).dot(dir))
   return { at, position: at.clone().addScaledVector(dir, far - at.dot(dir)) }
 }
-const angleOf = s => ({alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
+const angleOf = s => ({wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
 function fit(draft, view) {
   if (!lastResult) return
   offsetView()
-  const dir = view === null ? cam.position.clone().sub(orbit.target).normalize() : new V().setFromSphericalCoords(1, Math.PI / 2 - .05, (view || 22) * Math.PI / 180)
+  const dir = view === null ? cam.position.clone().sub(orbit.target).normalize() : new V().setFromSphericalCoords(1, Math.PI / 2 - (isQuad(state.w)?.108:.05), (view || 22) * Math.PI / 180)
   const to = place(dir)
   const fixed = $('fixedScale').checked && isSized()
   const origin = lastResult.box
-  floor.position.z = state.w?.id==='centaur' ? (origin[2]+origin[5])*.5 : 0
-  floor.position.x = 0
+  if (!lastResult.pads) floor.position.set(0,-.002,state.w?.id==='centaur' ? (origin[2]+origin[5])*.5 : 0)
   if (fixed) {
     const {top,bottom} = space(), h=stage.clientHeight, unit=scaleOf(state.w)
     const tan=Math.tan(cam.fov*Math.PI/360)
@@ -295,7 +354,7 @@ function fit(draft, view) {
   // while a slider moves the camera only steps back, so that the change itself is what is seen
   if (draft && view === null && to.position.distanceTo(to.at) <= cam.position.distanceTo(orbit.target) * 1.02) return refresh()
   cam.position.copy(to.position); orbit.target.copy(to.at); orbit.update()
-  const reach = to.position.distanceTo(to.at); floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
+  const reach = to.position.distanceTo(to.at); if(!lastResult.pads)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
   refresh()
 }
 new ResizeObserver(() => {
@@ -350,6 +409,12 @@ function onEye(x, y, reach) {
 }
 function tap(e) {
   if (poseEdit.mode) return // the joint points answer, see pose-edit.js
+  if (isQuad(state.w)) {
+    const bounds=stage.getBoundingClientRect()
+    const bone=pick(e.clientX-bounds.left,e.clientY-bounds.top,20)
+    if (bone && report.quad) {tab('pose');poseEdit.check.setMode(true);poseEdit.check.choose(bone.part)}
+    return
+  }
   if (onEye(e.clientX - stage.getBoundingClientRect().left, e.clientY - stage.getBoundingClientRect().top, e.pointerType === 'mouse' ? 14 : 24)) { card(''); return open('eyes') }
   const b = stage.getBoundingClientRect(), hit = pick(e.clientX - b.left, e.clientY - b.top, e.pointerType === 'mouse' ? 14 : 24)
   if (!hit) return card('')
@@ -373,6 +438,10 @@ function card(text, ms = 3500) { $('card').textContent = text; $('card').hidden 
 
 // ---------------------------------------------------------------- what the result says
 function readout() {
+  if(report.quad) {
+    for(const id of ['legend','cannot','neck','partLoad']) $(id).hidden=true
+    return
+  }
   $('legend').hidden = !!state.o || state.k === 'hide'
   const over = [...new Set(report.over.map(loadName))]
   $('cannot').hidden = report.status !== 'cannot'
@@ -531,9 +600,11 @@ buildPicks()
 
 // Presets are starting points. The full state of each individual stays in its link.
 const preset = id => {
-  const a = JSON.parse(JSON.stringify(SPECIES[id]))
+  const a = structuredClone(QUADS[id] ?? SPECIES[id])
   return { ...first(), x: state.x, ...a, r: tidy(a.r), k: 'hide' }
 }
+const showFour = fourControls({ $,el,press,get:()=>state,change,begin,commit,ask,show,
+  select:id=>change(()=>{state=preset(id)}),pose:()=>poseEdit.check.setMode(true) })
 const roll = () => Math.floor(Math.random() * 2147483646)+1
 $('species').replaceChildren(...Object.keys(SPECIES).map(id => {
   const b = el('button', { type:'button', textContent:W.races[id], title:W.shapes[id], onclick:()=>change(()=>{ state=preset(id) }) })
@@ -596,7 +667,7 @@ let batch = null, serial = 0
 function newBatch() {
   if (!lastResult) return
   const nonce = roll(), id = ++serial
-  const labels = [...W.traits]
+  const labels = [...(isQuad(state.w)?quadVariants:W.traits)]
   if(hybrid(state.w)) [labels[6],labels[8]]=state.w.id==='centaur'?W.horseTraits:W.mistTraits
   const kids = labels.map((trait, slot) => {
     const s = offspring(state, slot, nonce)
@@ -650,7 +721,7 @@ function thumbnail(m,s) {
     if (s.k!=='bones') mesh(trial,'skin',d.skin,hidden?material.hide:material.veil)
     if (hidden) {
       const layer = layerOf(s)
-      for(const [key,mat] of [['shown',material.horn],['teeth',material.teeth],['lids',material.lids],[layer,material.hide]]) if(d[key]) mesh(trial,key,d[key],mat)
+      for(const [key,mat] of [['nature',naturalMaterials[d.natureKind]],['shown',naturalMaterials[d.natureKind] ?? material.horn],['teeth',material.teeth],['lids',material.lids],[layer,material.hide]]) if(d[key]) mesh(trial,key,d[key],mat)
       material.hide.setSockets(d.eyes.P,d.skin?.P)
     }
     if (hidden && !d.socket || s.r.eyes?.show!==0) mesh(trial,'eyes',d.eyes,material.eyes)
@@ -715,7 +786,8 @@ function showParts() {
 $('surprise').onclick = () => {
   // from 100000 up, seeds may draw animal parts
   const seed = 100000 + Math.floor(Math.random() * 900000)
-  change(() => { state.r = tidy(randomRecipe(seed)); if (state.w) { delete state.e; delete state.w } })
+  if(isQuad(state.w)) change(()=>{state=offspring(state,seed%9,seed)})
+  else change(() => { state.r = tidy(randomRecipe(seed)); if (state.w) { delete state.e; delete state.w } })
   const b = $('surprise'); b.classList.remove('rolled'); void b.offsetWidth; b.classList.add('rolled') // the dice tumble again on every press
 }
 $('restore').onclick = () => { change(() => { state.r = {}; if (state.w) { delete state.e; delete state.w } }) }
@@ -735,12 +807,13 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape')toolsOpen(false) })
 $('surface').setAttribute('aria-label', W.surfaceLabel)
 $('surface').replaceChildren(...SURFACES.map(t => el('button', {
   type: 'button', textContent: W.surfaces[t], onclick: () => {
-    if ((state.t ?? 'scales') === t) return
+    if (!state.w?.nature && (state.t ?? 'scales') === t) return
     begin()
+    if(state.w?.nature){delete state.w.nature;delete state.w.density;delete state.w.growth}
     if (t === 'scales') delete state.t
     else state.t = t
     commit(); show()
-    if (state.w && state.k === 'hide') ask(false, !!lastResult) // Only the surface decoration changes.
+    if (state.w && state.k === 'hide') ask(false, !!lastResult && !isQuad(state.w)) // Only the surface decoration changes.
   }
 })))
 $('hides').setAttribute('aria-label', W.hideLabel)
@@ -761,16 +834,21 @@ $('s').onchange = () => { commit(); show(); ask(false) }
 
 /** Brings every control to the state. */
 function show() {
+  if (isQuad(state.w) && part) {
+    part=null; knobs=[]; $('home').hidden=false; $('detail').hidden=true
+  }
   showLineage()
+  showFour()
   poseEdit?.show()
   for (const u of knobs) u()
   for (const u of picks) u()
   $('support').setAttribute('aria-checked', !!state.o)
   ;[...$('look').children].forEach((b, i) => press(b, LOOKS[i] === state.k))
   $('skinMenu').hidden = $('surface').hidden = $('hides').hidden = state.k !== 'hide'
+  $('skinMenu').querySelector('span').textContent=natureTypes[state.w?.nature] ?? W.skinMenu
   $('skinMenu').style.setProperty('--swatch',HIDES[state.c][0])
   if (state.k!=='hide') toolsOpen(false)
-  ;[...$('surface').children].forEach((b, i) => press(b, SURFACES[i] === (state.t ?? 'scales')))
+  ;[...$('surface').children].forEach((b, i) => press(b, !state.w?.nature && SURFACES[i] === (state.t ?? 'scales')))
   ;[...$('hides').children].forEach((b, i) => press(b, HIDE_IDS[i] === state.c))
   dress()
   ;[...$('sex').children].forEach((b, i) => press(b, ['man', 'woman'][i] === state.x))
@@ -779,7 +857,7 @@ function show() {
   if (document.activeElement !== $('s') || !before) $('s').value = state.s
   $('sOut').textContent = state.s.toFixed(1)
   for (const b of document.querySelectorAll('[data-pose]')) press(b, b.dataset.pose === state.p)
-  $('legend').hidden = !!state.o || state.k === 'hide' || !report
+  $('legend').hidden = isQuad(state.w) || !!state.o || state.k === 'hide' || !report
   $('notes').classList.toggle('beside', state.k === 'hide')
   if (!state.o) return
   $('partLoad').hidden = true

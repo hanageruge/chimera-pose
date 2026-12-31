@@ -1,6 +1,7 @@
 // 「関節を動かす」: points on the joints, the axes and the fan of the chosen one, dragging, sliders, saved poses.
 // The numbers and axes come from the engine (joints.js); here they are only shown and changed.
 import * as T from 'three'
+import { isQuad } from './quad-layout.js'
 import { W } from './words.js'
 import { parseEdit, mirrorEdit, otherSide, flipped } from './pose-format.js'
 
@@ -19,16 +20,24 @@ const DRAGS = /^(head|body|(wrist|elbow)[LR](~\d)?|(ankle|knee)[LR])$/
 
 export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, begin, commit, ask, card, refresh, lift, sheetUp, fitAll }) {
   let mode = false, sel = null, active = 0, info = { dots: [], sel: null, follow: {}, pairs: 1 }, shown = [], drag = null, serial = 0, zoomed = false, built = '', seen = null
+  const four=()=>isQuad(state().w)
+  const draggable=id=>four()? /^(head|body|tail2|(wrist|elbow|fingers|ankle|knee|toes)[LR])$/.test(id) : DRAGS.test(id)
+  const titleOf=id=>{
+    const [,j,side]=parsed(id)
+    return four()?(side?W.side[side]:'')+(W.quadJoint[j]??W.joint[j]):jointName(id)
+  }
   const marks = el('canvas', { id: 'marks3d' })
   canvas.after(marks)
 
   // ---------------------------------------------------------------- the panel
   const modes = $('poseMode'), panel = $('joints')
   const setMode = on => {
+    $('tab-pose').scrollTop=0
     mode = on; $('posePick').hidden = on; panel.hidden = !on
     ;[...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', !!i === on))
     if (on) sheetUp()
-    card(on ? (['centaur','ghost'].includes(state().w?.id) ? W.upperHint : W.jointHint) : '', 4000)
+    if (!on) {sel=null; built=''; info.sel=null; jointBox.hidden=true; hint.hidden=!four();pick.value=''}
+    card(on && !four() ? (['centaur','ghost'].includes(state().w?.id) ? W.upperHint : W.jointHint) : '', 4000)
     ask(false); refresh()
   }
   modes.replaceChildren(...W.poseModes.map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => setMode(!!i) })))
@@ -39,7 +48,7 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   const title = el('h2', { id: 'jointName' }), note = el('p', { className: 'small' }), rows = el('div', { id: 'jointRows' })
   const followBox = el('input', { type: 'checkbox', onchange: () => follow(followBox.checked) })
   const followRow = el('label', { className: 'check' }, followBox, el('span', { textContent: W.followFirst }))
-  const reset = el('button', { type: 'button', textContent: W.resetJoint, onclick: () => change(() => write(e => { for (const id of stores()) delete e[id] })) })
+  const reset = el('button', { type: 'button', textContent: W.resetJoint, onclick: () => change(() => write(e => { for (const id of stores()) delete e[id]; if(four() && sel==='body') delete e.root })) })
   const copy = el('button', { type: 'button', onclick: () => copyOver() })
   const jointBox = el('div', { hidden: true }, el('div', { className: 'bar' }, title, near), followRow, rows, note, el('div', { className: 'row' }, reset, copy))
   const limits = el('input', { type: 'checkbox', onchange: () => change(() => { if (limits.checked) delete state().f; else state().f = 0 }) })
@@ -48,10 +57,11 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   const nameBox = el('input', { type: 'text', maxLength: 20, placeholder: W.poseName, ariaLabel: W.poseName })
   const list = el('div', { id: 'myPoses' })
   const keepButton = el('button', { type: 'button', textContent: W.keepPose, onclick: () => keepPose() })
+  const rangeNote=el('p', { className:'small', textContent:W.rangeNote }), hint=el('p',{className:'small',textContent:W.quadHint})
   panel.replaceChildren(
-    pick, jointBox,
+    pick, hint, jointBox,
     el('label', { className: 'check' }, limits, el('span', { textContent: W.keepRange })),
-    el('p', { className: 'small', textContent: W.rangeNote }),
+    rangeNote,
     el('div', { className: 'row' }, flip, clear),
     el('h2', { textContent: W.myPoses }), el('div', { className: 'keep' }, nameBox, keepButton), list)
 
@@ -108,42 +118,44 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   const store = x => { try { localStorage.setItem('monster-worlds-trial-poses', JSON.stringify(x)); return true } catch { card(W.cannotKeep); return false } }
   function keepPose() {
     const s = state(), all = read(), n = nameBox.value.trim() || W.myPose(all.length + 1)
-    if (store([{ n, p: s.p, e: s.e, f: s.f }, ...all.filter(x => x.n !== n)])) { nameBox.value = ''; showKept(); card(W.kept(n)) }
+    if (store([{ n, p: s.p, e: s.e, f: s.f, quad:four() }, ...all.filter(x => x.n !== n || !!x.quad!==four())])) { nameBox.value = ''; showKept(); card(W.kept(n)) }
   }
   function showKept() {
-    list.replaceChildren(...read().map(x => el('div', { className: 'row mine' },
+    list.replaceChildren(...read().filter(x=>!!x.quad===four()).map(x => el('div', { className: 'row mine' },
       el('button', { type: 'button', textContent: x.n, onclick: () => change(() => { const s = state(); s.p = x.p; const e = parseEdit(x.e); if (e) s.e = e; else delete s.e; if (x.f === 0) s.f = 0; else delete s.f }) }),
-      el('button', { type: 'button', textContent: W.remove, ariaLabel: x.n + W.remove, onclick: () => { store(read().filter(y => y.n !== x.n)); showKept() } }))))
+      el('button', { type: 'button', textContent: W.remove, ariaLabel: x.n + W.remove, onclick: () => { store(read().filter(y => y.n !== x.n||!!y.quad!==four())); showKept() } }))))
   }
+  let shownQuad=four()
   showKept()
 
   // ---------------------------------------------------------------- the chosen joint
   function choose(id, move = 0) {
     sel = id; active = move; info.sel = null; built = ''; seen = null
+    hint.hidden=!four()||!!id
     jointBox.hidden = true; pick.value = id ?? ''
     if (id) sheetUp()
     ask(false); refresh()
   }
   function options() {
-    const ids = info.dots.map(d => d.id).filter(id => id !== 'head'), key = ids.join()
+    const ids = info.dots.map(d => d.id).filter(id => four()||id !== 'head'), key = ids.join()
     if (pick.dataset.key === key) return
     pick.dataset.key = key
-    const group = id => { const [, j, s, p] = parsed(id); return s ? (p ? W.pairName(+p + 1) : '') + W.side[s] + (/shoulder|elbow|forearm|wrist|girdle|fingers/.test(j) ? W.armWord : W.legWord) : j.startsWith('tail') ? W.parts.tail : W.trunkWord }
+    const group = id => { const [, j, s, p] = parsed(id); if(four()&&s)return W.side[s]+(/shoulder|elbow|wrist|fingers/.test(j)?'前脚':'後脚'); return s ? (p ? W.pairName(+p + 1) : '') + W.side[s] + (/shoulder|elbow|forearm|wrist|girdle|fingers/.test(j) ? W.armWord : W.legWord) : j.startsWith('tail') ? W.parts.tail : W.trunkWord }
     const groups = new Map()
     for (const id of ids) (groups.get(group(id)) ?? groups.set(group(id), []).get(group(id))).push(id)
-    pick.replaceChildren(el('option', { value: '', textContent: W.jointPick }), ...[...groups].map(([name, g]) => el('optgroup', { label: name }, ...g.map(id => el('option', { value: id, textContent: jointName(id) })))))
+    pick.replaceChildren(el('option', { value: '', textContent: W.jointPick }), ...[...groups].map(([name, g]) => el('optgroup', { label: name }, ...g.map(id => el('option', { value: id, textContent: titleOf(id) })))))
     if (sel && !ids.includes(sel)) choose(null); else pick.value = sel ?? ''
   }
   const label = (m, i) => m.key === 'finger' || m.key === 'thumb' ? W.fingerName(i, info.sel.moves.filter(x => x.key === 'finger').length + 1) : W.moves[m.key][0]
   function buildRows() {
     const s = info.sel
-    title.textContent = jointName(sel)
+    title.textContent = titleOf(sel)
     let finger = 0
     rows.replaceChildren(...s.moves.map((m, n) => {
       const name = label(m, m.key === 'finger' || m.key === 'thumb' ? finger++ : n), words = W.moves[m.key]
       const out = el('output'), range = el('input', { type: 'range', step: 1 }), ends = el('small')
-      range.setAttribute('aria-label', jointName(sel) + ' ' + name)
-      range.oninput = () => { begin(); set(s.moves[n], +range.value); active = n; values(range); ask(true, true) }
+      range.setAttribute('aria-label', titleOf(sel) + ' ' + name)
+      range.oninput = () => { if (!info.sel) return; begin(); set(info.sel.moves[n], +range.value); active = n; values(range); ask(true, true) }
       range.onchange = () => { commit(); ask(false) }
       const step = d => el('button', { type: 'button', textContent: d < 0 ? '−' : '＋', ariaLabel: name + ' ' + (d < 0 ? words[1] : words[2]), onclick: () => { active = n; const now = info.sel.moves[n]; change(() => set(now, Math.round(now.v) + d)) } })
       const axis = el('button', { type: 'button', className: 'axisName', onclick: () => { active = n; values(); refresh() } }, el('i'), el('span', { textContent: name }))
@@ -172,9 +184,9 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     const side = parsed(sel)[2]
     copy.textContent = side ? W.copySide(W.side[side === 'L' ? 'R' : 'L']) : W.flipJoint
     copy.hidden = !side && !/^(neck|chest|loin|body|eyes|tail\d)$/.test(sel)
-    reset.disabled = !s.moves.some(m => state().e?.[m.id])
+    reset.disabled = !s.moves.some(m => state().e?.[m.id]) && !(four() && sel==='body' && state().e?.root)
     const j = parsed(sel)[1]
-    note.textContent = W.jointNotes[j] ?? (/^tail/.test(j) ? W.jointNotes.tail : '')
+    note.textContent = four()?'':W.jointNotes[j] ?? (/^tail/.test(j) ? W.jointNotes.tail : '')
     note.hidden = !note.textContent
   }
   function closer() {
@@ -190,13 +202,14 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   /** The points that fit without crowding, the important ones first. */
   function visible() {
     const s = sel ? parsed(sel) : null
-    const order = d => { const [, j] = parsed(d.id), n = PRIORITY.indexOf(j); return (d.id === sel ? -100 : n) + pairOf(d.id) * .5 }
+    const order = d => { const [, j] = parsed(d.id), n = four() && (j==='toes'||j==='fingers')?-2:PRIORITY.indexOf(j); return (d.id === sel ? -100 : n) + pairOf(d.id) * .5 }
     const out = []
     for (const d of [...info.dots].sort((a, b) => order(a) - order(b))) {
       const [, j, side, p] = parsed(d.id), q = screen(d.at)
       // fingers only when the camera is near or the hand is the chosen thing
-      if (j === 'fingers' && !(s && /^(wrist|fingers|forearm)$/.test(s[1]) && s[2] === side && s[3] === p) && cam.position.distanceTo(new V(d.at[0], d.at[1] + lift(), d.at[2])) > 1.3) continue
-      if (d.id !== sel && out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 26)) continue
+      if (!four() && j === 'fingers' && !(s && /^(wrist|fingers|forearm)$/.test(s[1]) && s[2] === side && s[3] === p) && cam.position.distanceTo(new V(d.at[0], d.at[1] + lift(), d.at[2])) > 1.3) continue
+      const gap=four() && (j==='toes'||j==='fingers') ? 16 : 26
+      if (d.id !== sel && out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < gap)) continue
       out.push({ ...q, id: d.id, at: d.at })
     }
     return out
@@ -251,7 +264,7 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
       c.globalAlpha = on ? 1 : .75; line(end(-.9), end(.9), AXIS_COLOURS[n % 3], on ? 4 : 2); c.globalAlpha = 1
     })
     for (const d of shown) {
-      const on = d.id === sel, pull = DRAGS.test(d.id)
+      const on = d.id === sel, pull = draggable(d.id)
       disc(d, on ? 8 : pull ? 6 : 4, on ? '#e2553a' : pull ? '#e9dcc0' : '#ffffffb0', on ? '#fff' : '#15171ce0', 2)
     }
     if (f) { disc(f.handle, 13, '#15171cd0', f.outside ? '#e2553a' : '#fff', 2.5); disc(f.handle, 5, f.outside ? '#e2553a' : '#fff') }
@@ -277,14 +290,14 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
       for (const d of shown) if (far(d) <= reach && (!best || far(d) < far(best))) best = d
       if (best) {
         const from = new V(best.at[0], best.at[1] + lift(), best.at[2]), plane = new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new V()), from)
-        hit = { kind: DRAGS.test(best.id) ? 'pull' : 'tap', id: best.id, plane, off: from.clone().sub(onPlane(p, plane) ?? from) }
+        hit = { kind: draggable(best.id) ? 'pull' : 'tap', id: best.id, plane, off: from.clone().sub(onPlane(p, plane) ?? from) }
       }
     }
     if (!hit) return
     e.stopImmediatePropagation(); e.preventDefault(); orbit.enabled = false
     try { canvas.setPointerCapture(e.pointerId) } catch {}
     drag = { ...hit, pointer: e.pointerId, x: p.x, y: p.y, on: false, serial: ++serial }
-    if (hit.kind !== 'turn') { const id = hit.id === 'head' ? 'neck' : hit.id; if (id !== sel) choose(id) }
+    if (hit.kind !== 'turn') { const id = hit.id === 'head' && !four() ? 'neck' : hit.id; if (id !== sel) choose(id) }
   }, true)
   addEventListener('pointermove', e => {
     if (drag?.pointer !== e.pointerId || drag.done) return
@@ -323,7 +336,16 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     get sel() { return sel },
     unzoom() { zoomed = false },
     draw,
-    show() { limits.checked = state().f !== 0; flip.disabled = false; clear.disabled = !state().e; values() },
+    show() {
+      if(shownQuad!==four()){
+        shownQuad=four(); showKept(); sel=null; built=''; seen=null; info={dots:[],sel:null,follow:{},pairs:1}
+        jointBox.hidden=true;pick.dataset.key='';nameBox.value=''
+      }
+      hint.hidden=!four()||!!sel
+      flip.textContent=four()?'左右を反転':W.mirrorAll
+      clear.textContent=four()?'立ち姿に戻す':W.resetAll
+      rangeNote.textContent=four()?W.quadRange:W.rangeNote
+      limits.checked = state().f !== 0; flip.disabled = false; clear.disabled = !state().e; values() },
     /** What this part adds to a job for the engine. */
     job(floor) {
       const s = state(), out = { e: s.e, joints: mode, sel: mode ? sel : null }

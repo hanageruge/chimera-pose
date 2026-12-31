@@ -284,6 +284,64 @@ const DEAD_LIGHT = `
   outgoingLight = mix(outgoingLight, vec3(.014, .013, .009), .58 * mouth * (1. - ivory));
 `
 
+// The selected material replaces the entire skin in the bind frame, including
+// the jaw, legs, feet and end of the tail. Local relief is independent of it.
+const WILD_SURFACE = {
+  rock:`
+    vec3 slab=vRest*vec3(8.6,10.,8.5)+.37*washLow+.12*mottling;
+    vec2 chips=scales(slab);
+    float groove=1.-smoothstep(.005,.15,chips.x);
+    float rim=smoothstep(.08,.32,chips.x)*(1.-smoothstep(.32,.64,chips.x));
+    float grit=noise3(vRest*84.+1.4*washLow)-.5;
+    float cleft=abs(noise3(vRest*vec3(13.,23.,11.)+.36*mottling)-.58);
+    float seam=(1.-smoothstep(.007,.052,cleft))*(1.-smoothstep(.005,.014,fwHide));
+    vec3 basalt=mix(vec3(.041,.038,.039),vec3(.23,.201,.153),.52+washLow+.23*grit);
+    coat=(.76*basalt+.24*dye)*(.61+.62*chips.y+.52*grit+.69*grain+.25*rim);
+    coat=(coat+.047*seam)*(1.-.9*groove)*(1.-.61*socketShade);
+    height=.0065*chips.x+.003*rim+.0032*grit+.0011*grain-.001*seam;
+    coatRough=.8-.21*rim;
+  `,
+  crystal:`
+    vec3 gemP=vRest*vec3(9.,8.,10.);
+    gemP.y+=.44*gemP.z;
+    vec2 gems=scales(gemP+.14*washLow);
+    float edge=1.-smoothstep(.003,.09,gems.x);
+    float facet=clamp(gems.y+.08*mottling,0.,1.);
+    float band=.5+.5*sin(26.*vRest.y+54.*vRest.z+2.*washLow);
+    vec3 mineral=mix(vec3(.002,.018,.041),vec3(.034,.47,.53),facet*facet);
+    coat=mineral*(.73+1.4*hideMain)*(.54+.45*gems.x+.057*band);
+    coat=mix(coat,vec3(.19,.66,.65),edge*(.07+.31*facet));
+    coat*=1.-.71*socketShade;
+    height=.0039*gems.x+.0013*facet+.00026*band;
+    coatRough=.19+.12*facet;
+    coatSheen=.85;
+  `,
+  roots:`
+    // Growth lines run along the trunk and turn down the legs.
+    vec3 axis=vRest;
+    float vertical=1.-smoothstep(.4,.79,vRest.y);
+    axis.yz=mat2(1.-vertical,-vertical,vertical,1.-vertical)*axis.yz;
+    axis.x+=.037*washLow+.007*mottling;
+    axis.y+=.036*washLow-.004*mottling;
+    float furrow=noise3(axis*vec3(49.,51.,6.)+washLow*.25);
+    float fiber=noise3(axis*vec3(163.,147.,23.)+furrow*.56)-.5;
+    float crest=smoothstep(.22,.73,furrow+.27*fiber);
+    float split=1.-smoothstep(.14,.34,furrow+.19*fiber);
+    vec3 wood=mix(vec3(.024,.009,.006),vec3(.28,.138,.052),crest);
+    wood*=.72+.49*mottling+.68*fiber+.74*grain;
+    float moss=smoothstep(.17,.47,washLow+.28*mottling+.09*grain);
+    coat=mix(wood,vec3(.064,.089,.023)+.084*dye,moss)*(.74+1.16*hideMain);
+    coat*=(1.-.76*split)*(1.-.68*socketShade);
+    height=.0057*crest+.002*fiber+.0007*grain-.0029*split;
+    coatRough=.89-.17*crest;
+  `
+}
+const WILD_CATCH = {
+  rock:`outgoingLight+=vec3(.36,.084,.01)*groove*smoothstep(.16,.48,washLow+.17*grit)*(1.-claw);`,
+  crystal:`outgoingLight+=vec3(.044,.42,.47)*(.48*softRim+.29*edge*facet+.08*facet*facet)*(1.-claw);`,
+  roots:''
+}
+
 export function hideMaterial({ lids = false } = {}) {
   const colours = { hideMain: { value: new T.Color() }, hideCover: { value: new T.Color() }, hideBelly: { value: new T.Color() } }
   const sockets = { socketA: { value: new T.Vector4(0, 10, 0, .01) }, socketB: { value: new T.Vector4(0, 10, 0, .01) } }
@@ -310,9 +368,9 @@ export function hideMaterial({ lids = false } = {}) {
       s.fragmentShader = 'uniform float trainEnd;\n' + s.fragmentShader
     }
     const share = original ? '1.' : spirit ? '.71 * mantle' : fur ? '.36 * mantle' : '.32 * mantle'
-    const paint = COLOUR + 'float plateShare = ' + share + ';\n' + PLATES + (original ? '' : fur ? FUR : SMOOTH)
+    const paint = WILD_SURFACE[finish] ? COLOUR + WILD_SURFACE[finish] + DETAILS : COLOUR + 'float plateShare = ' + share + ';\n' + PLATES + (original ? '' : fur ? FUR : SMOOTH)
       + (ghost ? MIST : zombie ? PARCHMENT : alien ? CELADON : burrow ? BEDROCK : '') + DETAILS
-    const light = LIGHT + (original ? '' : fur ? SHEEN : GLOSS)
+    const light = LIGHT + (WILD_CATCH[finish] || '') + (original ? '' : fur ? SHEEN : GLOSS)
       + (ghost ? GHOST_LIGHT : zombie ? DEAD_LIGHT : alien && !lids ? STAR_LIGHT : burrow ? MINERAL_LIGHT : '')
     s.fragmentShader = 'uniform vec4 socketA, socketB;\n' + PARS + s.fragmentShader
       .replace('#include <map_fragment>', paint)
@@ -322,7 +380,7 @@ export function hideMaterial({ lids = false } = {}) {
   }
   m.setHide = (list, kind = 'scales', species) => {
     Object.keys(colours).forEach((k, i) => colours[k].value.set(list[i]))
-    const next = kind === 'fur' ? (lids ? 'smooth' : 'fur') : kind === 'smooth' ? 'smooth' : 'scales'
+    const next = Object.hasOwn(WILD_SURFACE,kind) ? kind : kind === 'fur' ? (lids ? 'smooth' : 'fur') : kind === 'smooth' ? 'smooth' : 'scales'
     const fx = appearance(species)
     if (finish !== next || spirit !== fx) {
       finish = next; spirit = fx
@@ -474,6 +532,48 @@ export function eyeMaterial() {
     // The amber picker is a swatch; the iris is darker copper in depth.
     if (u.iris.value.getHex() === 0xd9961e) u.iris.value.set(0xc37632)
     u.kind.value = k
+  }
+  return m
+}
+
+// Grain follows the bind surface. A single height attribute shades mineral
+// tips separately from the base without any textures or extra render pass.
+export function growthMaterial(kind) {
+  const gem=kind==='crystal', stone=kind==='rock'
+  const m=new T.MeshStandardMaterial({roughness:gem?.23:stone?.78:.88,metalness:gem?.25:.04,flatShading:gem||stone})
+  const grain=`
+    float strata=noise3(vRest*vec3(12.,24.,10.));
+    float grain=noise3(vRest*74.+1.4*strata)-.5;
+    float speck=(noise3(vRest*226.)-.5)*(1.-smoothstep(.003,.013,length(fwidth(vRest))));
+    float tip=clamp(vGrowth,0.,1.);
+  `
+  const paint=gem?`
+    float cloud=smoothstep(.32,.72,strata+.21*grain);
+    float band=sin(36.*vGrowth+3.*strata);
+    vec3 gemTint=mix(vec3(.006,.023,.044),vec3(.02,.31,.35),smoothstep(.03,.72,tip));
+    diffuseColor.rgb=mix(gemTint,vec3(.49,.92,.86),smoothstep(.74,1.,tip)*(.81+.18*cloud));
+    diffuseColor.rgb*=.74+.48*cloud+.075*band;
+    float height=.00010*grain;
+  `:stone?`
+    float vein=1.-smoothstep(.009,.07,abs(strata+.21*grain-.59));
+    vec3 rockTint=mix(vec3(.036,.038,.048),vec3(.22,.191,.144),strata+.43*grain);
+    diffuseColor.rgb=(rockTint+.062*vein)*(.24+.77*smoothstep(.02,.82,tip))*(.93+.94*grain+.8*speck);
+    float height=.0037*grain+.0011*speck-.0012*vein;
+  `:`
+    float fiber=noise3(vRest*vec3(133.,32.,95.)+strata)-.5;
+    diffuseColor.rgb=mix(vec3(.033,.017,.011),vec3(.25,.127,.058),strata+.38*grain)*(.81+.65*fiber+.34*speck);
+    float height=.0016*fiber+.0006*grain;
+  `
+  m.customProgramCacheKey=()=>'growth-'+kind
+  m.onBeforeCompile=s=>{
+    s.vertexShader='attribute float extra; varying vec3 vRest; varying float vGrowth;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest=position;vGrowth=extra;')
+    s.fragmentShader='varying float vGrowth;\n'+PARS+s.fragmentShader
+      .replace('#include <map_fragment>',grain+paint)
+      .replace('#include <normal_fragment_maps>',BUMP)
+      .replace('#include <opaque_fragment>',(gem?`
+        float rim=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);
+        outgoingLight+=vec3(.03,.36,.4)*tip*(rim+.3*tip*tip);
+      `:'')+'\n#include <opaque_fragment>')
   }
   return m
 }

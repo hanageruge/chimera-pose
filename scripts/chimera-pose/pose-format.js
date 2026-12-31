@@ -3,9 +3,9 @@
 // the other side give the mirrored movement. `~1`, `~2` = the second and third arm pair, `free1` = that pair on its own.
 
 const SIDED = /^(girdle|shoulder|elbow|forearm|wrist|grip|fingers|hip|knee|ankle|toes)([LR])(~[12])?$/
-const MID = /^(neck|chest|loin|body|height|root|jaw|eyes|tail[0-2]|free[12]|mirror)$/
+const MID = /^(head|neck|chest|loin|body|height|root|jaw|eyes|tail[0-2]|free[12]|mirror)$/
 // which numbers of a middle joint change sign in a mirror
-const FLIP = { neck: [1, 2], chest: [1, 2], loin: [1, 2], body: [1, 2], root: [0], eyes: [1], tail0: [1], tail1: [1], tail2: [1] }
+const FLIP = { head: [1, 2], neck: [1, 2], chest: [1, 2], loin: [1, 2], body: [1, 2], root: [0], eyes: [1], tail0: [1], tail1: [1], tail2: [1] }
 
 const round = (x, id) => id === 'root' ? Math.round(x * 1000) / 1000 : Math.round(x * 10) / 10
 

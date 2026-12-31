@@ -1,6 +1,7 @@
 // The landing page is static. Use the editor's own saved-state format for each link.
 import { copyFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import { SPECIES } from '../out/page/lineage.js'
+import { QUADS } from '../out/page/quad-layout.js'
 import { W } from '../page/words.js'
 const order = {
   fiend:'Fiend', minotaur:'Minotaur', alien:'Alien', dragon:'Dragonkin', centaur:'Centaur',
@@ -8,7 +9,7 @@ const order = {
   zombie:'Zombie', titan:'Giant', dwarf:'Dwarf', beast:'Beastfolk'
 }
 const link = (id, edits = {}) => {
-  const data = { ...SPECIES[id], k:'hide', ...edits }
+  const data = { ...(QUADS[id]??SPECIES[id]), k:'hide', ...edits }
   return '../#m=' + Buffer.from(JSON.stringify(data)).toString('base64url')
 }
 const run = link('minotaur',{p:'lib/0320', e:{ jaw:[2], body:[0,16,1], gripR:[57], gripL:[34], neck:[-9,-8,-3], shoulderR:[-39,34,3], elbowR:[57], shoulderL:[53,22,13], elbowL:[82], forearmL:[10], wristL:[-5,-14] }})
@@ -32,7 +33,7 @@ export function buildLanding(site, poses, trailer) {
   for (const en of [false,true]) {
     const t=(ja,english)=>en?english:ja
     const title=t('Chimera Pose｜骨格から怪物をつくる3Dツール','Chimera Pose | 3D creature creator')
-    const desc=t('14種の原型から骨格を変え、1,972のポーズをつけて絵の下描きに。スマホとPCのブラウザで使えます。','Build a creature from 14 starting forms. Pose it and export a drawing reference right in your browser.')
+    const desc=t('オオカミや角竜を含む16種の原型から骨格とポーズを決めて、絵の下描きに。スマホとPCのブラウザで使えます。','Build a creature from 16 starting forms. Pose it and export a drawing reference right in your browser.')
     const n=poses.toLocaleString('en-US')
     const brand=`<a class="brand" href="#top"><img src="media/mark.svg" alt="" width="38" height="38">Chimera Pose</a>`
     const gallery=Object.entries(order).map(([id,name])=>`<a class="beast" data-id="${id}" href="${link(id)}">
@@ -78,13 +79,19 @@ ${trailer?`<a class="watch" href="trailer.mp4" aria-haspopup="dialog"><i>${icon(
 </div></section>
 <section class="wrap gallery" id="creatures">
 <div class="sectionhead">
-<div><h2>${t('14種の原型から選ぶ','Choose a starting form')}</h2>
-<p>${t('好きな姿を選んで、3Dで編集できます。','Choose any of the 14 creatures to edit it in 3D.')}</p></div>
+<div><h2>${t('16種の原型から選ぶ','Choose a starting form')}</h2>
+<p>${t('好きな姿を選んで、3Dで編集できます。','Choose a creature to edit it in 3D.')}</p></div>
 <div class="arrows" hidden>
 <button aria-label="${t('前の原型へ','Previous creatures')}" aria-controls="strip">${icon('back')}</button>
 <button aria-label="${t('次の原型へ','Next creatures')}" aria-controls="strip">${icon('arrow')}</button>
 </div></div>
 <div class="strip" id="strip">${gallery}</div>
+<div class="fourleg">
+<div><h3>${t('四足の骨格で動かす','Pose a quadruped')}</h3>
+<p>${t('前脚と後脚を一本ずつ動かし、首から尾まで姿勢を調整できます。岩石、結晶、樹木に切り替えると、頭から尾まで全身の素材が変わります。','Move each paw independently and pose the spine from neck to tail. Turn the entire creature into stone, crystal or living wood.')}</p></div>
+${Object.entries({wolf:t('四足獣型・オオカミ','Wolf'),trike:t('四足恐竜型・トリケラトプス','Triceratops')}).map(([id,name])=>`<a class="beast" data-quad="${id}" href="${link(id)}">
+<img src="media/${id}.webp" width="960" height="562" alt="" loading="lazy" decoding="async"><span>${name}${icon('out')}</span></a>`).join('')}
+</div>
 </section>
 <section class="wrap guide" id="guide">
 <div class="directions">
@@ -93,7 +100,7 @@ ${trailer?`<a class="watch" href="trailer.mp4" aria-haspopup="dialog"><i>${icon(
 <ol>
 <li><h3>${t('骨格を変える','Change the skeleton')}</h3><p>${t('「骨格」で首の長さや腕の本数を調整。「骨だけ」に切り替えると、皮膚の下の形を確かめられます。','In 骨格, change neck length or the number of arms. Select 骨だけ to reveal the skeleton.')}</p></li>
 <li><h3>${t('偶然の形を試す','Try a mutation')}</h3><p>${t('「おまかせ」で新しい姿に。「突然変異」なら、今の一体から生まれた9つの候補を見比べられます。','Use おまかせ for a random creature, or 突然変異 to compare nine variations of your current one.')}</p></li>
-<li><h3>${t('ポーズを決める','Set a pose')}</h3><p>${t(n+'件から姿勢を選んで、「関節を動かす」で手足の点をドラッグ。背景をなぞると視点が回ります。','Pick one of '+n+' poses. In 関節を動かす, drag a joint to adjust it. Drag the background to orbit.')}</p></li>
+<li><h3>${t('ポーズを決める','Set a pose')}</h3><p>${t('人型は'+n+'件、四足は6つの姿勢から選べます。「関節を動かす」で手足の点をドラッグ。背景をなぞると視点が回ります。','Choose from '+n+' humanoid poses or six quadruped poses. In 関節を動かす, drag a joint to adjust it. Drag the background to orbit.')}</p></li>
 </ol></div>
 <a class="screen" href="${link('minotaur',{e:{...SPECIES.minotaur.e,elbowL:[95]}})}"><img src="media/editor.webp" loading="lazy" alt="${t('ミノタウルスの左肘を95度に曲げた編集画面','Editor showing a minotaur with its left elbow bent')}" width="1590" height="1209"><span>${t('このミノタウルスを動かす','Pose this minotaur')} ${icon('arrow')}</span></a>
 </section>
@@ -116,7 +123,7 @@ ${modes.map(([,name],i)=>`<button aria-pressed="${!i}">${name}</button>`).join('
 ${faq(t('組み合わせは何通り？','How many combinations are there?'),t('二足型で、骨や指の本数、パーツ、色、質感など15項目を掛け合わせると、理論上は'+total+'通りです。細かな長さの調整やポーズは除いています。見た目が似る組み合わせもあります。','For two-legged creatures, fifteen settings such as bone counts, body parts, color and surface yield '+total+' theoretical combinations. This excludes poses and fine adjustments. Some choices may look alike.'))}
 ${faq(t('一部だけ標準に戻すには？','How do I reset just one part?'),t('「骨格」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Skeleton tab (骨格), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
 ${faq(t('スマホで動きが重いときは？','How can I edit on a slower phone?'),t('「骨だけ」で大まかな形を決めてから「皮膚で覆う」に戻すと、つまみを動かす間の計算が軽くなります。体形やポーズは端末内で計算します。','Adjust the proportions in 骨だけ (bones only), then switch back to 皮膚で覆う (skin). The editor computes the shape and pose on your device.'))}
-${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、ポーズはCC0の477件と自作の1,495件です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The pose library includes 477 CC0 and 1,495 original poses.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}
+${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、人型のポーズはCC0の477件と自作の1,495件です。四足の骨格と6つの姿勢、自然物は自作です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The humanoid library includes 477 CC0 and 1,495 original poses. The quadruped rig, its six poses and the natural add-ons are original.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}
 </section>
 </main>
 <footer class="wrap"><div>${brand}<p>${t('作者','By')} <a href="https://x.com/hanageruge">@hanageruge</a> 　<a href="https://hanageruge.github.io/karada-pose/">Karada Pose</a> 　<a href="https://jintai3d.com/">JINTAI 3D</a></p></div>

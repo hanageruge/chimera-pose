@@ -6,8 +6,8 @@ export const W = {
   tall: '巨人と小人は「縮尺をそろえる」で大きさを比較できます。', horseNote:'腕や首はポーズで動かせます。馬の脚は歩幅で調整します。骨は概略です。',
   projection:'表示用の倍率です。支えの計算は人型の骨格を基にした参考値です。', hybridMass:'馬体や霧を含む全身の重さは計算していません。',
   ghostNote:'上半身にポーズを付けられます。腰から下は霧の形に変わります。', horseTraits:['踏み出す脚','馬体の長さ'], mistTraits:['長い指','大きな目'],
-  races: { alien:'宇宙人', burrow:'地底人', centaur:'ケンタウロス',minotaur:'ミノタウルス',titan:'巨人',dwarf:'小人',zombie:'ゾンビ',ghost:'幽霊', fiend: '魔獣', holy: '聖獣', dragon: '竜人', giant: '角の巨人', beast: '獣人種', mutant: '変異種' },
-  shapes: { alien:'青白い肌と黒い目。細長い三本指。', burrow:'厚い岩の装甲と、地面を掘る四本の爪。', centaur:'四脚の馬体と、人型の上半身。', minotaur:'シカの骨格から作った牛頭に、太い首とひづめ。',titan:'岩の冠を頂き、大きな拳を構える巨人。',dwarf:'とがった耳に長いひげ、ずんぐりした小人。',zombie:'濁った目とひびの入った肌。片脚を引きずる姿勢。',ghost:'光の縁を残して、裾が霧に溶ける幽霊。' , fiend: '前傾した胸と太い肩、牙のあるシカの頭。', holy: '枝角を広げ、長い首と白い毛を持つ。', dragon: '背びれのような突起と太い尾、三本の指。', giant: '小さな頭に、分厚い胸と腕。', beast: '長い腕と肩の毛、ひづめの足。', mutant: '四本の腕。左右で異なる目と前腕。' },
+  races: { wolf:'四足獣型', trike:'四足恐竜型', alien:'宇宙人', burrow:'地底人', centaur:'ケンタウロス',minotaur:'ミノタウルス',titan:'巨人',dwarf:'小人',zombie:'ゾンビ',ghost:'幽霊', fiend: '魔獣', holy: '聖獣', dragon: '竜人', giant: '角の巨人', beast: '獣人種', mutant: '変異種' },
+  shapes: { wolf:'長い脚と豊かな毛並みを持つ、オオカミ型の獣。', trike:'重い胴と大きな襟飾りを持つ、トリケラトプス型の恐竜。', alien:'青白い肌と黒い目。細長い三本指。', burrow:'厚い岩の装甲と、地面を掘る四本の爪。', centaur:'四脚の馬体と、人型の上半身。', minotaur:'シカの骨格から作った牛頭に、太い首とひづめ。',titan:'岩の冠を頂き、大きな拳を構える巨人。',dwarf:'とがった耳に長いひげ、ずんぐりした小人。',zombie:'濁った目とひびの入った肌。片脚を引きずる姿勢。',ghost:'光の縁を残して、裾が霧に溶ける幽霊。' , fiend: '前傾した胸と太い肩、牙のあるシカの頭。', holy: '枝角を広げ、長い首と白い毛を持つ。', dragon: '背びれのような突起と太い尾、三本の指。', giant: '小さな頭に、分厚い胸と腕。', beast: '長い腕と肩の毛、ひづめの足。', mutant: '四本の腕。左右で異なる目と前腕。' },
   lineage: (name,g) => (name || 'オリジナル') + (g ? '　' + g + '世代目' : '　原型'),
   birth: '突然変異', chooseChild: '次の個体を選ぶ', progress: n => n === 9 ? '選んだ個体から、さらに変異させられます。' : '候補を作成中　' + n + ' / 9',
   closeLine: '親に戻る', again: '別の9体', trialError: 'この形は描画できませんでした。', retry: '再試行',
@@ -70,7 +70,11 @@ export const W = {
   joint: { body: '全身', loin: '腰（胴の下）', chest: '胸（胴の上）', neck: '首', jaw: 'あご', eyes: '目', tail0: 'しっぽの根元', tail1: 'しっぽの中ほど', tail2: 'しっぽの先', girdle: '肩甲骨・鎖骨', shoulder: '肩', elbow: '肘', forearm: '前腕', wrist: '手首', fingers: '手の指', hip: '股関節', knee: '膝', ankle: '足首', toes: '足の指' },
   pairName: n => `${n}組目の`, armWord: '腕', legWord: '脚', trunkWord: '胴と頭',
   // [name, the way of minus, the way of plus]
+  quadJoint: {body:'骨盤と全身',chest:'背骨と胸',neck:'首の付け根',head:'頭',jaw:'下あご',shoulder:'前脚の肩',elbow:'前脚の肘',wrist:'前脚の手根',fingers:'前足先',hip:'後脚の股関節',knee:'後脚の膝',ankle:'後脚の飛節',toes:'後ろ足先'},
+  quadHint:'大きな点をドラッグして足先や頭を動かせます。小さな点を押すと角度を調整できます。',
+  quadRange:'創作用に推定した範囲です。極端な姿勢では、脚が重なったり足が浮いたりすることがあります。',
   moves: {
+    quadCarpus:['手根を曲げる','伸ばす','曲げる'], quadHock:['飛節を曲げる','伸ばす','曲げる'], quadPawTurn:['足先を回す','内へ','外へ'],
     bodyPitch: ['前後に傾ける', '後ろへ', '前へ'], bodyYaw: ['向きを変える', '右へ', '左へ'], bodyRoll: ['横に傾ける', '左へ', '右へ'], height: ['床からの高さ', '低く', '高く'],
     loinBend: ['曲げる／反らす', '反らす', '曲げる'], loinTurn: ['ひねる', '右へ', '左へ'], loinLean: ['横に倒す', '左へ', '右へ'],
     chestBend: ['曲げる／反らす', '反らす', '曲げる'], chestTurn: ['ひねる', '右へ', '左へ'], chestLean: ['横に倒す', '左へ', '右へ'],

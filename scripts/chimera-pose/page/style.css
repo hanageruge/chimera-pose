@@ -208,3 +208,25 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 @media(min-width:701px) and (orientation:portrait) and (max-width:1100px) {
   #species button{grid-column:span 1}
 }
+
+/* Two animal rigs have their own proportions, joint names and key poses. */
+#quadForms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:7px; margin:0 0 7px }
+#quadForms button { flex-direction:column; gap:3px; padding:6px; min-height:54px; font-size:.9rem }
+#quadForms small { font-weight:400; font-size:.75rem; color:var(--soft) }
+#quadForms [aria-pressed=true] { background:#392b25; border-color:#eea87e; color:#ffcea9 }
+#quadForms [aria-pressed=true] small { color:#ffbc95 }
+#showHumans { width:100%; margin:0 0 6px; color:var(--bone); font-size:.85rem }
+#showHumans::after { content:'＋'; margin-left:auto }
+#showHumans[aria-expanded=true]::after { content:'−' }
+#quadPanel .bar { margin:3px 0; justify-content:space-between }
+#quadPanel .bar h2 { text-align:left }
+:is(#quadSliders,#natureKnobs) > div { display:grid; grid-template-columns:5.6em minmax(0,1fr) 3.2em; align-items:center; gap:7px; font-size:.86rem }
+:is(#quadSliders,#natureKnobs) input { accent-color:var(--red); height:44px; width:100%; margin:0; touch-action:pan-y }
+:is(#quadSliders,#natureKnobs) output { color:#ffbc95; font-variant-numeric:tabular-nums; text-align:right }
+#quadNature { margin:6px 0 9px }
+#quadNature button { min-height:44px; padding-inline:2px }
+#natureKnobs { margin-bottom:8px; border-bottom:1px solid var(--line) }
+#quadPick .small { margin-top:12px; font-size:.85rem }
+#quadPoses {grid-template-columns:repeat(3,minmax(0,1fr))}
+#quadPoses button { min-height:48px }
+#quadPick #goJoints { width:100%; margin:12px 0 0; font-size:.94rem }

@@ -45,7 +45,14 @@
     <section id="tab-body" role="tabpanel">
       <div id="home">
         <div class="stockRow"><h2 data-t="stockTitle"></h2><span id="lineName"></span></div>
+        <div id="quadForms" role="group" aria-label="四足の原型"></div>
+        <button type="button" id="showHumans" aria-controls="species" hidden>ほかの原型を選ぶ</button>
         <div class="grid" id="species"></div>
+        <div id="quadCoat" hidden>
+          <h2>全身の素材</h2>
+          <div class="grid four" id="quadNature" role="group" aria-label="全身の素材"></div>
+          <div id="natureKnobs" hidden></div>
+        </div>
         <p id="traits"></p>
         <div id="hoofControls" hidden>
           <label><span data-t="stride"></span><input id="stride" type="range" min="-1" max="1" step=".05"><output for="stride" id="strideOut"></output></label>
@@ -54,6 +61,12 @@
         <label class="check" id="sizeRow" hidden><input id="fixedScale" type="checkbox"><span data-t="fixedScale"></span><span id="scaleNum"></span></label>
         <button id="mutate" class="breed" type="button" disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2c0 12 16 8 16 20M20 2c0 12-16 8-16 20M6 6h12M6 18h12M9 9h6M9 15h6"/></svg><span data-t="birth"></span><small>× 9</small></button>
         <p class="small" id="formHint" hidden></p>
+        <section id="quadPanel" hidden>
+          <div class="bar"><h2>四足の体形</h2><button type="button" id="quadReset">体形を標準に戻す</button></div>
+          <div id="quadSliders"></div>
+          <p class="small">四足専用の創作骨格です。角度の範囲は推定です。人型の骨の負担計算は行いません。</p>
+        </section>
+        <div id="humanBody">
         <details id="wildTools">
           <summary data-t="lineTitle"></summary>
           <label><span data-t="pitch"></span><input type="range" id="pitch" min="0" max="45" step="1"><output id="pitchOut" for="pitch"></output></label>
@@ -70,6 +83,7 @@
         <label class="check" id="partFilter"><input type="checkbox" id="changesOnly" aria-controls="parts"><span id="changesCount"></span></label>
         <div class="grid" id="parts"></div>
         <p class="small" data-t="partsHint"></p>
+        </div>
       </div>
       <div id="detail" hidden>
         <div class="bar"><button id="back" type="button"></button><h2 id="partName"></h2><button id="resetPart" type="button" data-t="resetPart"></button></div>
@@ -93,6 +107,12 @@
       <div class="seg wideseg" id="poseMode" role="group"></div>
       <div id="joints" hidden></div>
       <div id="posePick">
+      <div id="quadPick" hidden>
+        <h2>四足用のポーズ</h2><div class="grid" id="quadPoses"></div>
+        <button class="main" id="goJoints" type="button">足先をつかんで動かす</button>
+        <p class="small">前脚と後脚を別々に動かせます。横から見ると肘と膝の曲がり方が分かります。</p>
+      </div>
+      <div id="humanPick">
       <h2 data-t="quickTitle"></h2>
       <div class="grid" id="quick"></div>
       <h2 id="allTitle"></h2>
@@ -100,6 +120,7 @@
       <p class="small" id="found" role="status"></p>
       <div class="grid two" id="list"></div>
       <button id="moreRows" type="button" class="wide" data-t="more_" hidden></button>
+      </div>
       </div>
     </section>
     <section id="tab-save" role="tabpanel" hidden>

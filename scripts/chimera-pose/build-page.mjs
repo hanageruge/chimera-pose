@@ -50,6 +50,7 @@ for (const file of readdirSync(here + 'animals/parts')) {
 }
 used.push({ what: 'hides of the animal heads (made from the skulls above; ears, nose, lips and trunk are our estimate)', license: 'own work' })
 for (const id of HEADS.slice(1)) if (!parts[id]) throw Error('no animal part ' + id)
+used.push({ what: 'quadruped rig, procedural bodies, six poses and rock, crystal and root growths', license: 'own work' })
 packed.animals = gzipSync(JSON.stringify(parts), { level: 9 })
 
 const catalog = json(studio + 'poses/lib/catalog.json'), old = new Map(json(studio + 'page/poses.json').map(f => [f.source[0], f])), shelf = new Map(json(studio + 'page/poses-lib.json').map(f => [f.source, f]))
@@ -72,6 +73,12 @@ packed.poses = gzipSync(JSON.stringify(rows), { level: 9 })
 const plain = text => text.replace(/^[ \t]*\/\*\*[\s\S]*?\*\/[ \t]*\n/gm, '').replace(/^[ \t]*\/\/.*\n/gm, '')
 for (const [from, to] of [[here+'page/horse.js','horse.js'],[here+'page/myth.js','myth.js'],[here + 'page/maps.js','maps.js'],[here + 'page/lineage.js','lineage.js'], [here + 'page/crest.js','crest.js'], [here + 'page/engine.js', 'engine.js'], [here + 'page/words.js', 'words.js'], [here + 'page/thumbs.js', 'thumbs.js'], [here + 'page/hide-material.js', 'hide-material.js'], [here + 'page/ui.js', 'ui.js'], [here + 'support.js', 'support.js'], [here + 'animal-hide.js', 'animal-hide.js'], [here + 'hoof-foot.js', 'hoof-foot.js'], [here + 'limbs.js', 'limbs.js'], [here + 'limbs-pose.js', 'limbs-pose.js'], [here + 'page/pose-edit.js', 'pose-edit.js'], [studio + 'page/library-codec.js', 'codec.js'], [three + '/examples/jsm/controls/OrbitControls.js', 'OrbitControls.js']]) copyFileSync(from, page + to)
 
+const quadCommon=['quad-layout.js','quad-rig.js']
+const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','quad-engine.js']
+const quadUI=['quad-poses.js','quad-controls.js']
+for(const file of [...quadCommon,...quadWork,...quadUI]) copyFileSync(here+'page/'+file,page+file)
+used.push({what:'Four-legged skeletons, beast, horned dinosaur body and poses. Dinosaur head derived from the Triceratops skull and mandible listed above.',license:'own work'})
+
 function transform(text, file) {
   const code = plain(text)
     .replace(/^import\s+(?:\*\s+as\s+(\w+)|\{([^}]*)\})\s+from\s+'([^']+)';?/gm, (_, all, names, from) => {
@@ -92,12 +99,12 @@ async function modules(names) {
   }
   return text
 }
-const engineCode = `;(() => {\n${await modules(['spine.js', 'touch.js', 'muscle.js', 'foot.js', 'limits.js', 'hold.js', 'grip.js', 'pose.js', 'codec.js', 'eyes.js', 'limbs.js', 'made-parts.js', 'animal.js', 'hoof-foot.js', 'make.js', 'limbs-pose.js', 'tail-pose.js', 'pose-format.js', 'joints.js', 'collar.js', 'hide.js', 'animal-hide.js', 'support.js', 'crest.js', 'horse.js', 'myth.js', 'engine.js'])}
+const engineCode = `;(() => {\n${await modules(['spine.js', 'touch.js', 'muscle.js', 'foot.js', 'limits.js', 'hold.js', 'grip.js', 'pose.js', 'codec.js', 'eyes.js', 'limbs.js', 'made-parts.js', 'animal.js', 'hoof-foot.js', 'make.js', 'limbs-pose.js', 'tail-pose.js', 'pose-format.js', 'joints.js', 'collar.js', 'hide.js', 'animal-hide.js', 'support.js', 'crest.js', 'horse.js', 'myth.js', ...quadCommon, ...quadWork, 'engine.js'])}
 const { createEngine } = __req('engine.js')
 if (typeof document === 'undefined') { const run = createEngine((m, t) => postMessage(m, t)); onmessage = e => run(e.data); postMessage({ type: 'ready' }) }
 else globalThis.monsterEngine = createEngine
 })()\n`
-const uiCode = `;(() => {\n${await modules(['spine.js', 'eyes.js', 'limbs.js', 'made-parts.js', 'animal.js', 'hoof-foot.js', 'make.js', 'hide.js', 'words.js', 'thumbs.js', 'hide-material.js', 'pose-format.js', 'pose-edit.js', 'lineage.js', 'maps.js', 'OrbitControls.js'])}\n;(async () => {\n${transform(read(page + 'ui.js'), 'ui.js')}\n})()\n})()\n`
+const uiCode = `;(() => {\n${await modules(['spine.js', 'eyes.js', 'limbs.js', 'made-parts.js', 'animal.js', 'hoof-foot.js', 'make.js', 'hide.js', 'words.js', 'thumbs.js', 'hide-material.js', 'pose-format.js', 'pose-edit.js', 'lineage.js', 'maps.js', ...quadCommon, ...quadUI, 'OrbitControls.js'])}\n;(async () => {\n${transform(read(page + 'ui.js'), 'ui.js')}\n})()\n})()\n`
 
 // three as a plain script that sets the global THREE
 const min = read(three + '/build/three.module.min.js'), last = /export\s*\{([^}]*)\};?\s*$/.exec(min)

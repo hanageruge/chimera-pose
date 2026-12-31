@@ -1,4 +1,5 @@
 // Each preset is a normal, editable recipe plus a joint pose. No special pose solver.
+import { isQuad, quadTraits, quadChild, natural } from './quad-layout.js'
 import { SCHEMA, parseRecipe } from './make.js'
 
 const wild = (id, seed, ridge, generation = 0) => ({ id, seed, ridge, generation })
@@ -81,7 +82,8 @@ export const SPECIES = {
 }
 export function readWild(w) {
   if (!w || !Number.isInteger(w.seed) || w.seed < 1 || w.seed > 2147483647 || !Number.isFinite(w.ridge)) return
-  const safe = wild(Object.hasOwn(SPECIES, w.id) ? w.id : '', w.seed, Math.max(0, Math.min(2, w.ridge)), Number.isSafeInteger(w.generation) && w.generation > 0 ? w.generation : 0)
+  const safe = wild(isQuad(w) || Object.hasOwn(SPECIES, w.id) ? w.id : '', w.seed, Math.max(0, Math.min(2, w.ridge)), Number.isSafeInteger(w.generation) && w.generation > 0 ? w.generation : 0)
+  if (isQuad(w)) Object.assign(safe,quadTraits(w),natural(w))
   if (safe.id==='centaur') {
     safe.stride = Number.isFinite(w.stride) ? Math.min(1,Math.max(-1,w.stride)) : 0
     safe.barrel = Number.isFinite(w.barrel) ? Math.min(1.4,Math.max(.8,w.barrel)) : 1
@@ -90,6 +92,7 @@ export function readWild(w) {
 }
 // Vary a few related traits at a time. Retain the parent's pose, finish, skin colour and all unselected traits.
 export function offspring(parent, slot, nonce) {
+  if (isQuad(parent.w)) return quadChild(parent,slot,nonce)
   const child = JSON.parse(JSON.stringify(parent)), q = parseRecipe(child.r)
   let n = (nonce ^ (parent.w?.seed || 0) ^ Math.imul(slot + 1, 0x45d9f3b)) >>> 0
   const random = () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296)
