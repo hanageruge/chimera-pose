@@ -168,3 +168,9 @@ for (const [name, text] of [['chimera-pose.html', single], ['app.js', read(site 
 const size = Buffer.byteLength(single)
 if (size > 14e6) throw Error('chimera-pose.html is over 14 MB')
 console.log(`built ${out}chimera-pose.html ${(size / 1e6).toFixed(2)} MB; site/: data ${Object.entries(packed).map(([n, b]) => n + ' ' + (b.length / 1e6).toFixed(2)).join(', ')} MB; ${rows.length} poses`)
+
+// Build the separate lightweight introduction alongside the unchanged editor URL.
+const { buildLanding } = await import('./landing/build.mjs')
+const trailer = process.argv.indexOf('--trailer')
+if (trailer !== -1 && !process.argv[trailer + 1]) throw Error('Specify a local film file after --trailer')
+buildLanding(site, rows.length, trailer === -1 ? null : process.argv[trailer + 1])
