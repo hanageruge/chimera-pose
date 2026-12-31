@@ -612,57 +612,100 @@ button.swatch[aria-pressed=true]::before {position:absolute;content:'';height:9p
   aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,49%),calc(100% - 266px))}
 }
 
-/* A live guide above the workspace leaves the canvas and editor interactive. */
-#tour[data-topic=pose]:not([hidden]) ~ main :is(#quadPoses,#quick) {border-radius:10px}
+/* Keep the guide launcher next to the existing preview controls. */
 #tourStart {flex:none;font-size:.82rem;padding:0 10px;font-weight:600}
 #tourStart[aria-expanded=true] {color:var(--accent);border-color:var(--accent)}
-#tour {background:var(--panel);border-bottom:1px solid var(--line);flex:none}
-.tourRow {display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:auto;padding:9px max(14px,env(safe-area-inset-right)) 9px max(14px,env(safe-area-inset-left))}
-.tourHeading,.tourNav {display:flex;align-items:center;gap:8px}
-#tourStep {white-space:nowrap;color:var(--accent);font-size:.81rem;font-weight:650;font-variant-numeric:tabular-nums}
-#tourTitle {margin:0;font-size:1rem;line-height:1.25;color:var(--text);text-wrap:balance}
-#tourTitle:focus {outline:none}
-#tourTip {font-size:.9rem;margin:4px 0 0;line-height:1.5;color:#dad6cf;text-wrap:pretty}
-.tourNav button {padding:0;border:0;font-size:.87rem;white-space:nowrap}
-#tourLanguage,#tourEnd {background:transparent;color:var(--soft)}
-#tourNext {font-weight:650;background:var(--accent);color:var(--ink);min-width:68px}
-#tour[data-topic=draw]:not([hidden]) ~ main #surprise,
-#tour[data-topic=body]:not([hidden]) ~ main .pairRow button:enabled,
-#tour[data-topic=parts]:not([hidden]) ~ main #pick-wings,
-#tour[data-topic=shape]:not([hidden]) ~ main :is(#quadSliders,#humanBody),
-#tour[data-topic=coat]:not([hidden]) ~ main #hides,
-#tour[data-topic=pose]:not([hidden]) ~ main :is(#quadPoses,#quick),
-#tour[data-topic=pose]:not([hidden]) ~ main #tab-pose:has(#posePick[hidden]) #poseMode,
-#tour[data-topic=save]:not([hidden]) ~ main :is(#png,#pngClear) {
-  box-shadow:0 0 0 2px var(--accent),0 0 0 5px #ffb38b1f;
-}
-@media(max-width:800px) {
-  .tourRow {display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:3px max(8px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))}
-  .tourCopy {display:contents}
-  #tourTip {grid-column:1/-1;grid-row:2;margin:0;font-size:.84rem}
-  .tourNav {gap:4px}
-  #tourNext {min-width:54px}
-  #tourTitle {font-size:.91rem}
-}
 @media(max-width:520px) {
   #tourStart {padding:0 6px;background:transparent;border:none;color:var(--accent)}
   header:has(#reviewMix:not([hidden])) h1,header:has(#sex:not([hidden])) h1 {display:none}
   header:has(#sex:not([hidden])) #sex {margin-left:auto}
 }
 @media(max-width:380px) {
-  .tourHeading,.tourNav {gap:3px}
-  .tourNav button {min-width:36px;font-size:.8rem}
-  #tourNext {min-width:46px}
-  #tourTitle {font-size:.84rem}
-  #tourStep {font-size:.75rem}
   header:has(#reviewMix:not([hidden])) img {display:none}
 }
-@media(max-height:670px) and (orientation:portrait),(max-height:480px) and (orientation:landscape) {
-  body:has(#tour:not([hidden])) header {display:none}
-  #tour {padding-top:env(safe-area-inset-top)}
-  .tourRow {padding-block:1px 5px}
-  #tourTip {font-size:.8rem;line-height:1.4}
+/* Make room above the draw button so the first card leaves the tabs available. */
+@media(max-height:615px) and (orientation:portrait) {
+  #tour:not([hidden]) ~ main aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,45%),calc(100% - 220px))}
 }
-@media(max-height:710px) and (orientation:portrait) {
-  #tour:not([hidden]) ~ main aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,49%),calc(100% - 227px))}
+
+/* The native picker lives above the page, so highlight its choices in the dialog. */
+#tourPairTip {font-size:.88rem;color:var(--accent);margin:8px 0 14px}
+#tourPairTip:not([hidden]) + #pairGrid {outline:2px solid var(--accent);outline-offset:4px;border-radius:9px}
+
+/* The spotlight belongs to the editor. Its transparent centre stays touchable. */
+#tour, #tourSpot {
+  --tour-color: var(--pick, var(--accent));
+  --tour-paper: var(--page, var(--paper, var(--field)));
+  --tour-text: var(--text, var(--ink));
+  --tour-on: var(--on-pick, #fff);
+  position: fixed;
+}
+#tourSpot {
+  z-index: 200; pointer-events: none; border-radius: 13px;
+  box-shadow: 0 0 0 3px var(--tour-color), 0 0 0 5px #fff9, 0 0 0 150vmax rgb(7 12 22 / .62);
+  outline: 2px solid var(--tour-color);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#tour {
+  z-index: 201; box-sizing: border-box; width: min(348px, 94vw); left: 3vw; top: 10px;
+  border-radius: 17px; background: var(--tour-paper); color: var(--tour-text);
+  box-shadow: 0 9px 35px #0004, 0 2px 5px #0002, 0 0 0 1px #8883;
+  text-align: left; overflow: visible; font: 15px/1.5 system-ui,sans-serif;
+}
+#tour:has(#tourLanguage) { --tour-on: var(--ink) }
+#tour[data-side]::before {
+  content: ""; position: absolute; width: 16px; height: 16px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px; pointer-events: none;
+}
+#tour[data-side=bottom]::before { bottom: -7px; left: calc(var(--tip-position) - 8px) }
+#tour[data-side=top]::before { top: -7px; left: calc(var(--tip-position) - 8px) }
+#tour[data-side=left]::before { left: -7px; top: calc(var(--tip-position) - 8px) }
+#tour[data-side=right]::before { right: -7px; top: calc(var(--tip-position) - 8px) }
+#tour .tourRow {
+  position: relative; padding: 17px 17px 14px; border-radius: inherit;
+  max-height: inherit; overflow: auto; overscroll-behavior: contain;
+}
+#tour .tourHeading { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+#tourStep {
+  display: inline-flex; justify-content: center; min-width: 46px; padding: 3px 8px;
+  background: color-mix(in srgb, var(--tour-color) 12%, var(--tour-paper)); color: var(--tour-color);
+  font-weight: 750; font-size: 13px; line-height: 1.4; border-radius: 8px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#tourTitle {
+  margin: 0; font-size: 17px; line-height: 1.35; font-weight: 720; letter-spacing: 0;
+  color: inherit; max-width: calc(100% - 91px); outline: none;
+}
+#tour #tourCheck { color: var(--tour-color); width: 17px; height: 17px; stroke-width: 3 }
+#tourTip { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.55; line-break: strict; text-wrap: pretty }
+#tour .tourCopy #tourTip { margin-top: 9px }
+#tour .tourNav { display: flex; gap: 8px; align-items: center; margin-top: 13px; justify-content: flex-end }
+#tour .tourNav button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  line-height: 1.25; min-height: 42px; min-width: 44px; padding: 0 12px; white-space: nowrap;
+  border-radius: 10px; font-size: 14px; font-weight: 650;
+}
+#tour svg {
+  flex: none; width: 17px; height: 17px; stroke: currentColor; stroke-width: 2;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+#tour .tourNav #tourNext { background: var(--tour-color); color: var(--tour-on); border: none; min-width: 88px }
+#tour .tourNav #tourEnd { position: absolute; top: 6px; right: 5px; background: none; border: none; padding: 0 }
+#tour #tourEnd svg { width: 22px; height: 22px }
+#tour .tourNav #tourLanguage { margin-right: auto; padding: 0 8px; background: none; color: var(--tour-color) }
+#tour #tourBack { background: transparent; padding: 0 10px }
+#tour #tourBack:disabled { visibility: hidden }
+#tour.finished #tourNext svg { display: none }
+#tour .tourNav button:focus-visible { outline: 2px solid var(--tour-color); outline-offset: 2px }
+@media (max-width: 420px), (max-height: 500px) {
+  #tour .tourRow { padding: 14px 14px 12px }
+  #tourTitle { font-size: 16px }
+  #tour .tourHeading { gap: 7px }
+  #tourTip { font-size: 14px; line-height: 1.48 }
+  #tour .tourNav { margin-top: 10px }
+  #tour .tourNav #tourEnd { top: 5px; right: 3px }
+}
+@media (max-height: 420px) {
+  #tour .tourRow { padding-block: 11px }
+  #tour .tourNav { margin-top: 7px }
 }
