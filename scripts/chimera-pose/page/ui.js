@@ -1,5 +1,5 @@
 import { fusionControls } from './fusion-controls.js'
-import { isFusion, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
+import { isFusion, presetFusion, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
 import { animals, isAnimal, isSpecies, variations } from './fauna.js'
 import { isQuad, QUADS, quadVariants, natureTypes } from './quad-layout.js'
 import { fourControls } from './quad-controls.js'
@@ -130,6 +130,24 @@ cam.position.set(1.7, 1.0, 4.2)
 const orbit = new OrbitControls(cam, canvas)
 orbit.target.set(0, .85, 0); orbit.minDistance = .5; orbit.maxDistance = 30; orbit.maxPolarAngle = Math.PI * .6; orbit.enablePan = false
 orbit.addEventListener('change', () => refresh())
+// Only the interactive view changes resolution. The output camera renders
+// to an independent full-size target, even on a high-DPR mobile screen.
+const smallDevice=()=>matchMedia('(pointer: coarse)').matches || innerWidth<=700
+let restoreTimer, inMotion=false
+function renderScale(moving){
+  const ratio=Math.min(devicePixelRatio,moving?1.3:2)
+  if(gl.getPixelRatio()!==ratio){gl.setPixelRatio(ratio);refresh()}
+}
+function movingView(){
+  if(!smallDevice())return
+  if(!inMotion){inMotion=true;renderScale(true)}
+  clearTimeout(restoreTimer)
+  restoreTimer=setTimeout(()=>{inMotion=false;renderScale(false)},180)
+}
+let orbiting=false
+orbit.addEventListener('start',()=>{orbiting=true})
+orbit.addEventListener('end',()=>{orbiting=false})
+orbit.addEventListener('change',()=>{if(orbiting)movingView()})
 let queued = false
 const refresh = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; gl.render(scene, cam); poseEdit?.draw(); painted() }) } }
 let poseEdit = null
@@ -219,6 +237,7 @@ const loaded = {}, poses = new Map()
 const stats = { jobs: [], drafts: [], engine: [], handed: [], drawing: 0 } // times of the last updates, for measuring
 
 function ask(draft, live = false) { // live: only the pose changes while a finger drags, the figure stays where it stands
+  if(draft)movingView()
   wanted = { draft, live, at: wanted?.at ?? performance.now() } // the oldest change not yet in the picture
   send()
 }
@@ -244,7 +263,7 @@ async function send() {
   if(key) {
     try {
       loaded[key] ??= loadData(key)
-      await loaded[key]
+      await Promise.all([loaded[key],isAnimal(state.w)?null:humanLibrary()])
     } catch (e) {
       delete loaded[key]; console.error(e); failed()
       if(wanted) send()
@@ -252,10 +271,11 @@ async function send() {
     }
     if(key!==requiredData()){busy=null;return send()}
   }
+  if(!isAnimal(state.w)&&!poses.has(state.p))state.p='pose/stand'
   const row = poses.get(state.p) ?? poses.get('pose/stand')
   const joint = poseEdit.job(floorY)
   busy.drag = joint.drag
-  engine.post({ type: 'job', id: ++jobId, sex, w: state.w, recipe: { format: FORMAT, ...state.r }, on: !!state.o, s: state.s, row, look: state.k, layer: layerOf(state), skin: !draft || live || state.k === 'hide', have: haveKey, live, ...joint })
+  engine.post({ type: 'job', id: ++jobId, sex, w: state.w, recipe: { format: FORMAT, ...state.r }, on: !!state.o, s: state.s, row, look: state.k, layer: layerOf(state), preview: draft && !live && smallDevice(), skin: !draft || live || state.k === 'hide', have: haveKey, live, ...joint })
 }
 function failed() { busy = null; idle(); if (!lastResult) $('loading').textContent = W.failed; else card(W.failed) }
 function idle() { clearTimeout(busyTimer); busyTimer = 0; $('busy').hidden = true }
@@ -263,7 +283,7 @@ function receive(m) {
   if (typeof m.id === 'string' && m.id.startsWith('child/')) return renderChild(m)
   if (m.type === 'loaded') return loaded[m.sex + '!'].done()
   if (m.type === 'error') { console.error(m.message); return m.id === undefined ? loaded[m.sex + '!']?.fail(Error(m.message)) : failed() }
-  const job = busy; busy = null
+  const job = busy, wasHidden=geoHide; busy = null
   if (m.geo) {
     geo = m.geo.bones; mesh(boneRig, 'bones', geo, material.bones)
     if (m.geo.skin) { geoHide = m.geo.hide; mesh(skinRig, 'skin', m.geo.skin, geoHide ? material.hide : material.veil) }
@@ -278,6 +298,7 @@ function receive(m) {
     material.hide.setSockets(mainEyes(m.geo.eyes.P,state.w),m.geo.skin?.P)
     haveKey = m.key
   }
+  if (m.report.animal && m.hide!==undefined) geoHide=m.hide
   // a live answer has no new samples or box: the last ones stay, and so does the floor
   const live = !m.box
   if (live) Object.assign(m, { box: lastResult.box, samples: lastResult.samples, part: lastResult.part, proxyCount:lastResult.proxyCount, side: lastResult.side, load: lastResult.load })
@@ -300,11 +321,11 @@ function receive(m) {
     floor.scale.setScalar(radius+((state.w?.id==='trike'||state.w?.frame==='trike')?.43:.32))
   }
   if (m.key.endsWith('+')) setMatrices(skinRig, m.matrices, lift) // a quick draft leaves the skin as it was until the finger lifts
-  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && poses.get(state.p)
+  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && (isAnimal(state.w) || poses.get(state.p))
   fitted = view
   dress()
   // Pose-only replies keep the same part colours and structural loads.
-  if (m.geo) { paintBones(); readout() }
+  if (m.geo || m.report.animal && wasHidden && m.hide===false) { paintBones(); readout() }
   // while joints are moved the camera stays put, so that the point under the finger does not run away
   if (turn || !(live || job.drag || poseEdit.mode)) { poseEdit.unzoom(); fit(job.draft, turn ? (state.w ? angleOf(state) : turn.view ?? 0) : null) }
   poseEdit.result(m, job)
@@ -370,7 +391,7 @@ function fit(draft, view) {
 new ResizeObserver(() => {
   const w = stage.clientWidth, h = stage.clientHeight
   if (!w || !h) return
-  gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h, false); cam.aspect = w / h
+  renderScale(inMotion); gl.setSize(w, h, false); cam.aspect = w / h
   offsetView()
   if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) fit(false, null)
   refresh()
@@ -675,7 +696,12 @@ $('rollShape').onclick = () => change(()=>{ wildState().seed=roll(); state.k='hi
 const brood = $('breed'), trial = rig()
 trial.group.visible = false
 let batch = null, serial = 0
+function releasePreview(){
+  batch?.rt?.dispose()
+  if(batch){batch.rt=null;batch.rgba=null}
+}
 function newBatch() {
+  releasePreview()
   if (!lastResult) return
   const nonce = roll(), id = ++serial
   const pool=isFusion(state.w)?children(state,nonce):null
@@ -685,9 +711,9 @@ function newBatch() {
   const kids = labels.map((trait, slot) => {
     const s = pool?pool[slot]:offspring(state,slot,nonce)
     s.r = tidy(s.r)
-    const img = el('img', {alt:''})
+    const img = el('canvas');img.setAttribute('aria-hidden','true')
     const b = el('button', {type:'button', disabled:true, onclick:()=>{
-      batch = null; brood.close()
+      releasePreview(); batch = null; brood.close()
       change(()=>{state=s})
     }},img,el('span',{textContent:trait}))
     return {s,b,img}
@@ -703,25 +729,32 @@ function nextChild(id) {
   if (batch.parent!==snap()) { brood.close(); return }
   const i = batch.i
   $('progress').textContent = i===batch.kids.length?W.progress(9):'候補を作成中　'+i+' / '+batch.kids.length
-  if (i===batch.kids.length) { $('shuffle').disabled = false; return }
+  if (i===batch.kids.length) { releasePreview(); $('shuffle').disabled = false; return }
   if (busy || wanted) { requestAnimationFrame(()=>nextChild(id)); return }
   const {s} = batch.kids[i]
   engine.post({type:'job', id:'child/'+id+'/'+i, sex:s.x, recipe:{format:FORMAT,...s.r}, w:s.w,
-    on:!!s.o, s:s.s, row:poses.get(s.p), e:s.e, look:s.k, layer:layerOf(s), thumbnail:true, skin:true, have:''})
+    on:!!s.o, s:s.s, row:poses.get(s.p), e:s.e, look:s.k, layer:layerOf(s), thumbnail:true, preview:smallDevice(), skin:true, have:''})
 }
 function renderChild(m) {
   if (!batch || !brood.open || m.id!=='child/'+batch.id+'/'+batch.i) return
   const {id,kids,i} = batch, {s,b,img} = kids[i]
   try {
     if (m.type==='error') throw Error(m.message)
-    img.src = thumbnail(m,s); b.disabled = false
+    thumbnail(m,s,img); b.disabled = false
   } catch (e) { console.error(e); b.lastChild.textContent = W.trialError }
   batch.i++
   requestAnimationFrame(()=>nextChild(id))
 }
-function thumbnail(m,s) {
-  const d=m.geo, hidden=s.k==='hide', w=320,h=330
-  const rt = new T.WebGLRenderTarget(w,h,{samples:2,colorSpace:T.SRGBColorSpace})
+// Reuse one GPU target and one readback buffer for a whole grid. Write
+// directly into the tile instead of serializing and decoding nine PNGs.
+function thumbnail(m,s,out) {
+  const d=m.geo, hidden=s.k==='hide'
+  if(!batch.rt){
+    const w=smallDevice()?224:320,h=Math.round(w*33/32)
+    batch.rt=new T.WebGLRenderTarget(w,h,{samples:smallDevice()?0:2,colorSpace:T.SRGBColorSpace})
+    batch.rgba=new Uint8Array(w*h*4)
+  }
+  const rt=batch.rt,{width:w,height:h}=rt
   const visible = [skinRig.group,boneRig.group,eyeRig.group,floor].map(x=>x.visible)
   const prev=gl.getRenderTarget()
   try {
@@ -744,25 +777,26 @@ function thumbnail(m,s) {
     trial.group.visible=true; setMatrices(trial,m.matrices,0)
     const c=new T.PerspectiveCamera(30,w/h,.03,100), dir=isFusion(s.w)?new T.Vector3().setFromSphericalCoords(1,Math.PI/2-.16,angleOf(s)*Math.PI/180):cam.position.clone().sub(orbit.target).normalize()
     frame(c,dir,m.samples,0,w,h,.91)
-    const data=new Uint8Array(w*h*4)
+    const data=batch.rgba
     gl.setRenderTarget(rt); gl.render(scene,c); gl.readRenderTargetPixels(rt,0,0,w,h,data)
-    const out=el('canvas',{width:w,height:h}), ctx=out.getContext('2d'), pix=ctx.createImageData(w,h)
+    out.width=w;out.height=h
+    const ctx=out.getContext('2d'), pix=ctx.createImageData(w,h)
     for(let row=0;row<h;row++) pix.data.set(data.subarray((h-1-row)*w*4,(h-row)*w*4),row*w*4)
     ctx.putImageData(pix,0,0)
-    return out.toDataURL()
+
   } finally {
     trial.group.visible=false
     for(const obj of Object.values(trial.meshes)) {trial.group.remove(obj);obj.geometry.dispose()}
     trial.meshes={}
     ;[skinRig.group,boneRig.group,eyeRig.group,floor].forEach((x,j)=>{x.visible=visible[j]})
-    gl.setRenderTarget(prev); rt.dispose()
+    gl.setRenderTarget(prev)
     dress()
     if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,state.w),skinRig.meshes.skin?.geometry.attributes.position.array)
   }
 }
 $('mutate').onclick = $('shuffle').onclick = newBatch
-$('return').onclick = () => { batch=null; brood.close() }
-brood.onclose = () => { if(!brood.open) batch=null }
+$('return').onclick = () => { releasePreview(); batch=null; brood.close() }
+brood.onclose = () => { if(!brood.open) {releasePreview();batch=null} }
 
 
 // ---------------------------------------------------------------- lists on the screen
@@ -994,17 +1028,23 @@ $('copy').onclick = async () => {
 addEventListener('hashchange', () => { const s = fromHash(); if (s && !same(s, state)) change(() => { state = s }) })
 globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !busy && !wanted && !pending && !stats.drawing, cam, orbit } // for checks
 tab('body'); buttons(); show()
+let library
+function humanLibrary(){
+  return library??=host.poses().then(list=>{
+    rows=list
+    for(const r of rows)poses.set(r.id,r)
+    $('quick').replaceChildren(...Object.entries(W.quick).filter(([id])=>poses.has(id)).map(([id,name])=>poseButton(id,name)))
+    $('allTitle').textContent=W.allTitle(rows.length);search()
+  }).catch(error=>{library=null;throw error})
+}
 try {
-  const [list, started] = await Promise.all([host.poses(), host.engine(receive)])
-  engine = started
-  rows = list
-  for (const r of rows) poses.set(r.id, r)
-  const stored = fromHash() ?? decode(store.get())
-  if (stored) state = stored
-  else state = preset('alien')
-  if (!poses.has(state.p)) state.p = 'pose/stand'
-  $('quick').replaceChildren(...Object.entries(W.quick).filter(([id]) => poses.has(id)).map(([id, name]) => poseButton(id, name)))
-  $('allTitle').textContent = W.allTitle(rows.length); search()
-  $('link').value = linkNow()
+  engine=await host.engine(receive)
+  const stored=fromHash()??decode(store.get())
+  state=stored??{...first(),...presetFusion('griffin')}
+  if(!isAnimal(state.w)){
+    await humanLibrary()
+    if(!poses.has(state.p))state.p='pose/stand'
+  }
+  $('link').value=linkNow()
   show(); ask(false)
 } catch (e) { console.error(e); $('loading').textContent = W.failed }

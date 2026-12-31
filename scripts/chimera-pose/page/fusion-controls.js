@@ -1,3 +1,4 @@
+import { natureTypes } from './quad-layout.js'
 import { isFusion, stations, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
 
 export function fusionControls({$,el,press,get,set,change,announce}) {
@@ -53,7 +54,7 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
       pin.textContent=locked?'固定中':'固定'
       pin.setAttribute('aria-label',label+(locked?'の固定を解除':'を固定'))
       if(key==='skin'){
-        input.textContent=words.hides[s.c]+'・'+words.surfaces[s.t??'scales']
+        input.textContent=words.hides[s.c]+'・'+(natureTypes[w.nature]??words.surfaces[s.t??'scales'])
         input.disabled=locked
         return
       }
@@ -91,8 +92,10 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
     $('mutate').querySelector('small').textContent=on?'最大9体':'× 9'
     for(const b of document.querySelectorAll('[data-fusion]'))press(b,on&&b.dataset.fusion===breedId(w))
     const skinLocked=on&&w.locks.includes('skin')
+    for(const node of $('quadCoat').querySelectorAll('button,input'))node.disabled=skinLocked
     for(const id of ['surface','hides'])for(const button of $(id).children)button.disabled=skinLocked
     $('skinMenu').disabled=skinLocked
+    $('coatHint').textContent=skinLocked?'「色と外皮」を固定中です。':'頭から翼、手足、尾の先まで一緒に変わります。'
     $('shuffle').textContent=on?'もう一度':words.again
     if(!on){$('surprise').disabled=false;return}
     controls.forEach(f=>f(s,words))

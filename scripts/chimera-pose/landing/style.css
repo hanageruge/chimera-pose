@@ -34,21 +34,41 @@ header {border-bottom:1px solid #ffffff1a;background:#0a0d10}
 .launch {gap:15px;min-height:44px;border:1px solid #857464;padding:0 19px}
 .launch svg {width:17px}
 .launch:hover {border-color:var(--copper)}
-.hero {position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(500px,42vw,710px);background:#090d10}
-.art {position:absolute;inset:0 0 0 max(5%,calc(50% - 600px));overflow:hidden;z-index:-1}
-.art img {height:100%;width:100%;object-fit:cover;object-position:50% 47%}
-.art:after,.hero:after {content:"";position:absolute;inset:0;pointer-events:none}
-.art:after {background:linear-gradient(90deg,#090d10 1%,#090d10ef 20%,#090d1070 41%,transparent 56%)}
-.hero:after {z-index:-1;background:linear-gradient(0deg,var(--page),transparent 16%)}
-.intro {padding-block:56px 46px;position:relative}
+.hero {background:radial-gradient(ellipse 52% 80% at 73% 38%,#24201d 0%,#101417 68%,var(--page) 100%)}
+.hero-grid {display:grid;align-items:center;grid-template-columns:41fr 59fr;padding-block:30px 42px}
+.intro {grid-row:1;grid-column:1;position:relative;padding:20px 0}
+.figure {grid-column:2;grid-row:1;min-width:0}
+.art a {display:block}
+.art a:focus-visible {outline-offset:-3px}
+.art img {width:100%;aspect-ratio:3/2;mask-image:linear-gradient(transparent,#000 5%,#000 89%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+.material-picker,.picks,.hybrid-head,.hybrid span {display:flex;align-items:center}
+.material-picker {justify-content:center;margin-top:6px;gap:15px}
+.material-picker p {font-size:14px;letter-spacing:.04em}
+.picks {gap:3px;padding:3px;border-radius:6px;background:#11161a;border:1px solid #444447;width:max-content}
+.picks button {flex:auto;min-width:68px;min-height:44px;line-height:1.3;padding:5px 14px;font-size:15px;border-radius:3px;white-space:nowrap;color:#e1ddd6}
+.picks button[aria-pressed=false]:hover {background:#24282b}
+.picks button[aria-pressed=true] {color:#17181a;background:var(--paper);font-weight:600}
+.picks button:focus-visible {outline-offset:0}
+.hybrids {padding:48px 0 77px}
+.hybrid-head {gap:18px;justify-content:space-between;align-items:flex-end;margin-bottom:25px}
+.hybrid-head p {font-size:15px;line-height:1.8;margin-top:9px}
+.hybrid-head .picks {flex:none}
+.hybrid-head button {min-width:95px}
+.creature-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 18px}
+.hybrid {display:block}
+.hybrid img {width:100%;aspect-ratio:3/2;background:#181c1e}
+.hybrid span {justify-content:space-between;gap:5px;margin-top:12px;line-height:1.4}
+.hybrid strong {font-size:clamp(16px,1.4vw,21px);font-weight:600}
+.hybrid svg {color:var(--copper);width:17px}
+.hybrid small {display:block;color:var(--soft);font-size:14px;line-height:1.6;margin-top:4px}
 .eyebrow {color:var(--copper);line-height:1.6;font-weight:600;letter-spacing:.16em;font-size:14px}
 .intro .eyebrow,.eyebrow:lang(en) {font:600 12.5px/1.6 "Avenir Next",system-ui,sans-serif;letter-spacing:.23em;text-transform:uppercase}
-h1 {font-size:clamp(51px,5.15vw,88px);letter-spacing:.02em;line-height:1.29;margin:16px 0 21px}
-h1:lang(en) {font-size:clamp(58px,5.7vw,98px);line-height:1.03}
+h1 {font-size:clamp(40px,4.83vw,74px);letter-spacing:.02em;line-height:1.29;margin:16px 0 21px}
+h1:lang(en) {font-size:clamp(50px,5.75vw,88px);line-height:1.03}
 .lead {font-size:clamp(15px,1.18vw,19px);line-height:1.9;color:#deddda}
 .lead span {display:block}
 .lead:lang(en) {max-width:38ch;line-height:1.65}
-.actions {gap:30px;flex-wrap:wrap;margin-top:29px}
+.actions {gap:clamp(14px,2vw,30px);flex-wrap:wrap;margin-top:29px}
 .primary {min-height:56px;font-size:17px;gap:30px;padding:0 25px;background:#ff8751;color:#211209}
 .primary:hover {background:#ffa576;color:#170c05}
 .watch {gap:10px;font-size:15px;min-height:46px}
@@ -56,7 +76,7 @@ h1:lang(en) {font-size:clamp(58px,5.7vw,98px);line-height:1.03}
 .watch i {width:35px;height:35px}
 .watch small {font:14px system-ui,sans-serif;color:#c3c6c9;letter-spacing:.02em}
 .meta {font-size:13px;margin-top:11px;color:#b8bab8}
-.gallery {padding-block:38px 72px}
+.gallery {border-top:1px solid var(--line);padding-block:76px}
 .sectionhead {justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}
 .sectionhead p {font-size:15px;margin-top:10px}
 .arrows {gap:11px}
@@ -108,6 +128,11 @@ dialog::backdrop {background:#000d}
 dialog video {display:block;width:min(100vw,calc(56.25vh - 40px));width:min(100vw,calc(56.25dvh - 40px));aspect-ratio:9/16}
 .close {position:absolute;right:7px;top:5px;background:#0b0e10df;z-index:1}
 body:has(dialog[open]) {overflow:hidden}
+@media(max-width:1160px){
+  .primary {gap:15px;padding-inline:17px}
+  .intro .primary {font-size:15px;padding-inline:14px}
+  .intro .lead {font-size:14px}
+}
 @media(max-width:1100px){
   :root {--pad:4.5vw}
   .bar,.bar nav {gap:22px}
@@ -115,15 +140,29 @@ body:has(dialog[open]) {overflow:hidden}
   .guide,.export {gap:5%}
   .guide {grid-template-columns:1fr 1.1fr}
 }
-@media(max-width:900px){
+@media(max-width:980px){
   .bar nav {display:none}
+  .material-picker {gap:9px;flex-direction:column}
+  .hero-grid {grid-template-columns:42fr 58fr;padding-block:18px 32px}
+  .intro .lead {font-size:clamp(12px,1.72vw,14px)}
+  .watch {gap:6px;font-size:14px}
+  .watch small {font-size:12px}
+  .actions {gap:12px}
+  .intro .primary {font-size:14px;gap:12px;min-height:48px;padding-inline:12px}
+  .hybrids,.gallery {padding-block:42px 54px}
+}
+@media(max-width:900px){
   .strip {grid-auto-columns:calc((100% - 3 * var(--gap)) / 4)}
   .guide,.export {padding-block:56px}
-  .actions {gap:17px}
-  .hero {min-height:467px}
-  .art {left:6%}
-  .art img {object-position:34% center}
-  .intro {padding-block:50px}
+  .picks button {font-size:14px;min-width:58px;padding-inline:11px}
+  .hero-grid {grid-template-columns:44fr 56fr}
+  .hero h1 {font-size:clamp(35px,4.9vw,42px)}
+  .hero h1:lang(en) {font-size:clamp(43px,5.85vw,53px)}
+  .hybrid-head .picks button {min-width:72px}
+  .creature-grid {gap:22px 12px}
+  .hybrid strong {font-size:16px}
+  .hybrid small,.hybrid-head p {font-size:13px}
+  .intro {padding-block:18px 12px}
   .primary {padding-inline:19px;font-size:15px;gap:18px;min-height:52px}
   .lead {font-size:14px}
   .lead:lang(en) {max-width:32ch}
@@ -132,6 +171,12 @@ body:has(dialog[open]) {overflow:hidden}
   .switch {gap:6px}
   .switch button {font-size:13px;padding-inline:11px}
   .formats h2 {font-size:24px}
+}
+@media(min-width:701px) and (max-width:850px) {
+  .watch small {display:none}
+  .actions {gap:9px}
+  .intro .primary {gap:7px;font-size:13px}
+  .watch i {width:30px;height:30px}
 }
 @media(max-width:700px){
   :root {--pad:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))}
@@ -142,15 +187,31 @@ body:has(dialog[open]) {overflow:hidden}
   .lang svg {display:none}
   .launch {min-height:42px;font-size:12px;gap:5px;padding:0 10px}
   .launch svg {width:14px}
-  .hero {display:block}
-  .art {inset:0 0 auto 0;height:min(89vw,415px)}
-  .art img {object-position:83% 50%}
-  .art:after {background:linear-gradient(0deg,#090d10,transparent 36%),linear-gradient(90deg,#090d1070,transparent 45%)}
-  .intro {padding:min(76vw,354px) 0 27px}
+  .hero {background:radial-gradient(ellipse 75% 50% at 50% 16%,#25221f,#101417 64%,var(--page))}
+  .hero-grid {display:flex;flex-direction:column;align-items:stretch;padding-block:8px 0}
+  .figure {width:100%;max-width:492px;margin:auto}
+  .art {margin:0 -4vw}
+  .material-picker {flex-direction:row;gap:9px;margin:4px 0 0}
+  .material-picker p {font-size:12px;line-height:1.4;letter-spacing:0}
+  .picks {padding:2px;gap:2px}
+  .material-picker .picks {flex:auto}
+  .picks button {min-width:0;font-size:13px;padding-inline:6px}
+  .intro {padding:30px 0 0}
+  .lead span {display:block}
+  .hybrids {padding-block:46px 38px}
+  .hybrid-head {display:block;margin-bottom:14px}
+  .hybrid-head p {margin-top:6px}
+  .hybrid-head .picks {margin-top:13px;width:100%}
+  .hybrid-head .picks button {flex:1}
+  .creature-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px}
+  .hybrid span {margin-top:7px}
+  .hybrid strong {font-size:14px}
+  .hybrid svg {width:14px}
+  .hybrid small {font-size:12px;line-height:1.6;margin-top:2px}
   .intro .eyebrow {font-size:11px}
-  h1 {font-size:clamp(34px,11.45vw,55px);margin:8px 0 13px;line-height:1.27}
-  h1:lang(en) {font-size:clamp(42px,12vw,61px);line-height:1.02}
-  .lead {font-size:clamp(13px,3.7vw,16px)}
+  .hero h1 {font-size:clamp(33px,10.45vw,51px);margin:8px 0 13px;line-height:1.27}
+  .hero h1:lang(en) {font-size:clamp(42px,12vw,58px);line-height:1.02}
+  .intro .lead {font-size:clamp(13px,3.7vw,16px)}
   .lead:lang(en) {max-width:38ch}
   .actions:lang(en) {gap:14px}
   .actions .primary:lang(en) {padding-inline:15px;gap:12px}
@@ -161,7 +222,7 @@ body:has(dialog[open]) {overflow:hidden}
   .watch i {width:31px;height:31px}
   .meta {font-size:12px;margin-top:8px}
   h2 {font-size:clamp(21px,5.65vw,29px)}
-  .gallery {padding:22px 0 44px}
+  .gallery {padding:38px 0 44px}
   .gallery h2 {text-wrap:pretty;line-height:1.3;padding-right:90px}
   .sectionhead {display:block;position:relative;margin-bottom:17px}
   .sectionhead p {font-size:13px;margin-top:14px;line-height:1.65}
@@ -189,14 +250,22 @@ body:has(dialog[open]) {overflow:hidden}
 }
 @media(max-width:375px){
   .bar {gap:6px}
+  .material-picker {gap:6px}
+  .material-picker .picks button {font-size:12px;padding-inline:4px}
+  .material-picker p {font-size:11px}
+  .hybrid strong {font-size:13px}
+  .hybrid svg {width:12px}
+  .hybrid-head h2 {font-size:19px}
   .brand {font-size:17px}
   .brand img {width:30px}
   .launch {padding-inline:8px;min-width:78px}
   .launch svg {display:none}
-  .actions {gap:13px}
   .primary {padding-inline:12px;gap:12px;font-size:14px}
   .watch {font-size:13px}
-  .watch:lang(en) small {display:none}
+  .watch small {display:none}
+  .actions {gap:10px}
+  .actions .primary {padding-inline:9px;gap:6px;font-size:13px}
+  .watch i {width:28px;height:28px}
   .actions .primary:lang(en) {font-size:13px;padding-inline:11px}
   .gallery h2 {font-size:19px}
   .beast span {font-size:13px;padding-inline:7px}

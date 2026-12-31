@@ -4,7 +4,7 @@ import { breeds, children, exchange, locks, mutationModes, presetFusion, readFus
 import { readWild, offspring } from '../out/page/lineage.js'
 const slots=Object.keys(stations)
 const pins=Object.keys(locks)
-const looks=s=>JSON.stringify([signature(s.w),...usableKnobs(s.w).map(k=>s.w[k]),s.c,s.t])
+const looks=s=>JSON.stringify([signature(s.w),...usableKnobs(s.w).map(k=>s.w[k]),s.c,s.w.nature??s.t])
 
 test('exchange through all three reference hybrids and protect incompatible pinned parts',()=>{
   let g=presetFusion('griffin').w

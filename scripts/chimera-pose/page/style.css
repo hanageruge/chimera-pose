@@ -159,13 +159,13 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 #offspring { margin:10px 0; gap:8px }
 #offspring button { position:relative; flex-direction:column; padding:0 0 6px; border:1px solid #424550; background:radial-gradient(ellipse at center,#333944,#14161c); gap:3px; overflow:hidden }
 #offspring button:not(:disabled):is(:hover,:focus-visible) { border-color:#ffcba2; color:#ffcba2 }
-#offspring img { width:100%; height:min(21vh,192px,26vw); object-fit:contain; pointer-events:none }
+#offspring canvas { width:100%; height:min(21vh,192px,26vw); object-fit:contain; pointer-events:none }
 #offspring button:disabled { opacity:.5 }
-#offspring img:not([src]) { visibility:hidden }
+#offspring button:disabled canvas { visibility:hidden }
 #shuffle { background:#f1b296; color:#241b16 }
-@media(max-width:550px){ #breed {width:calc(100% - 18px); padding:10px} #offspring {gap:5px} #offspring button {font-size:.73rem} #offspring img { height:min(18vh,37vw) } }
+@media(max-width:550px){ #breed {width:calc(100% - 18px); padding:10px} #offspring {gap:5px} #offspring button {font-size:.73rem} #offspring canvas { height:min(18vh,37vw) } }
 
-#offspring img { filter:brightness(1.26) }
+#offspring canvas { filter:brightness(1.26) }
 #wildTools label { min-height:44px }
 #wildTools output { text-align:right }
 #species button{font-size:clamp(.75rem,3vw,.85rem);letter-spacing:-.03em;padding:3px 1px}
@@ -259,3 +259,7 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 #mutationNote.warning {color:#ffc28d}
 #offspring span {white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.25}
 @media(max-width:375px) { .chimeraCards button,.formSwitch button {font-size:.78rem} #mutationTools:not([hidden])+.breed svg {display:none} .mutationLine .breed {font-size:.86rem} }
+#coatMore {margin-bottom:8px}
+#coatMore summary {color:#e2c2a7;cursor:pointer;font-size:.9rem;padding:12px 2px;min-height:44px}
+#otherCoats button {min-height:44px;padding-inline:2px}
+#quadCoat [data-nature][aria-pressed=true] {background:var(--bone);color:var(--ink)}

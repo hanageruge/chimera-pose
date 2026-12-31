@@ -86,7 +86,7 @@ export function readWild(w) {
   if (!w || !Number.isInteger(w.seed) || w.seed < 1 || w.seed > 2147483647 || (!isSpecies(w)&&!Number.isFinite(w.ridge))) return
   if(isFusion(w))return readFusion(w)
   const safe = wild(isAnimal(w) || Object.hasOwn(SPECIES, w.id) ? w.id : '', w.seed, Math.max(0, Math.min(2, isSpecies(w)?1:w.ridge)), Number.isSafeInteger(w.generation) && w.generation > 0 ? w.generation : 0)
-  if (isSpecies(w)) Object.assign(safe,dimensions(w))
+  if (isSpecies(w)) Object.assign(safe,dimensions(w),natural(w))
   if (isQuad(w)) Object.assign(safe,quadTraits(w),natural(w))
   if (safe.id==='centaur') {
     safe.stride = Number.isFinite(w.stride) ? Math.min(1,Math.max(-1,w.stride)) : 0

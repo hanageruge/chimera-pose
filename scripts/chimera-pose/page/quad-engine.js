@@ -2,7 +2,7 @@ import { quadLayout } from './quad-layout.js'
 import { quadKit } from './quad-kit.js'
 import { quadBody } from './quad-body.js'
 import { quadHead } from './quad-head.js'
-import { quadNature } from './quad-nature.js'
+import { quadNature, wholeSurface } from './quad-nature.js'
 import { types, isSpecies, dimensions } from './fauna.js'
 import { describeRig } from './rig-ports.js'
 import { sculpt as bird } from './bird-mesh.js'
@@ -37,9 +37,30 @@ function reflectCoil(layout,kit) {
     for(let i=0;i<F.length;i+=3){const t=F[i+1];F[i+1]=F[i+2];F[i+2]=t}
   }
 }
-// One rest mesh per animal, shape and surface. Pose changes only send matrices.
+// Keep at most one previous small shape for undo. Larger meshes and
+// generated previews should never fill a second cache on a phone.
+function fitsUndo(geo){
+  let bytes=0
+  for(const mesh of Object.values(geo))if(mesh?.P){
+    for(const a of Object.values(mesh))if(ArrayBuffer.isView(a))bytes+=a.byteLength
+  }
+  return bytes<=5*1024*1024
+}
+
+// The arrays posted by the worker detach. Keep only the input samples, then
+// assemble a fresh transferable buffer, even for a repeated display or lock.
+function measurements(m,matrices,coat,posed) {
+  const last=m.frame
+  if(last && coat===last.coat && matrices.every((v,i)=>Object.is(v,last.pose[i])))return last
+  const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]
+  const sample=(g,step,stride)=>posed(matrices,g.P,g.J,g.W,step,box,stride)
+  const all=[sample(m.geo.bones,5,5)]
+  for(const g of [m.geo.skin,m.geo.shown,m.geo.teeth,m.geo.paint,coat&&m.geo.nature])if(g)all.push(sample(g,1,10))
+  return {box,coat,all,pose:matrices.slice(),length:all.reduce((n,a)=>n+a.length,0)}
+}
+
 export function quadEngine(normals,posed) {
-  let last, start
+  let last, previous, start
   function makeQuad(layout,animals,key,reflect) {
     const kit=quadKit(layout)
     if(layout.kind==='fusion')layout.mirrorCoil=reflect
@@ -50,7 +71,8 @@ export function quadEngine(normals,posed) {
       if(layout.nature) quadNature(layout,kit)
     }
     if(reflect&&layout.kind==='snake') reflectCoil(layout,kit)
-    const geo={socket:true,natureKind:layout.nature}
+    if(layout.kind && layout.w?.nature)wholeSurface(layout,kit)
+    const geo={socket:true,natureKind:layout.nature??layout.w?.nature}
     for(const name of ['bones','skin','eyes','teeth','shown','nature','paint']) {
       if(kit[name].P.length)geo[name]=kit[name].finish(normals)
     }
@@ -66,28 +88,39 @@ export function quadEngine(normals,posed) {
   return (job,animals)=>{
     const reflect=(job.w.id==='snake'||job.w.base==='snake') && !!job.e?.mirror?.[0]
     // Link decoding normalizes the same fields in a different insertion order.
-    const shape=JSON.stringify([Object.keys(job.w).filter(k=>!['locks','mode','generation'].includes(k)).sort().map(k=>[k,job.w[k]]),job.layer,reflect])
-    const key='animal'+shape+job.look+(job.look!=='bones'?'+':'')
-    const layout=last?.key===shape?last.layout:animalLayout(job.w,job.layer)
-    const m=last?.key===shape?last:{...makeQuad(layout,animals,shape,reflect),layout}
-    if(!job.thumbnail)last=m
+    const shape=JSON.stringify([Object.keys(job.w).filter(k=>!['locks','mode','generation'].includes(k)).sort().map(k=>[k,job.w[k]]),job.layer,reflect,!!job.preview])
+    const key='animal'+shape+'+', hide=job.look==='hide'
+    let m=last?.key===shape?last:previous?.key===shape?previous:null
+    if(!m){
+      const layout=animalLayout(job.w,job.layer)
+      layout.preview=!!job.preview
+      m={...makeQuad(layout,animals,shape,reflect),layout}
+    }
+    const layout=m.layout
+    if(!job.thumbnail && m!==last){
+      // A run of low-detail slider frames is a single undo step. Keep
+      // the last full mesh so a cancelled drag need not build it again.
+      if(!last?.layout.preview)previous=last&&fitsUndo(last.geo)?last:null
+      else if(m===previous)previous=null
+      last=m
+    }
     // Always solve from pointer-down, so rounding can't accumulate while dragging.
     if(job.drag) {
       if(start?.serial!==job.drag.serial || start?.key!==shape) start={key:shape,serial:job.drag.serial,e:job.e}
       job={...job,e:start.e}
     } else start=null
     const {matrices,dots,sel,edit}=quadSolve(layout,job)
-    const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]
-    const sample=(g,step,stride)=>posed(matrices,g.P,g.J,g.W,step,box,stride)
     const B=m.geo.bones
-    let samples=job.live?new Float32Array(0):sample(B,5,5)
-    const proxyCount=samples.length/3
-    if(!job.live) {
-      const all=[samples]
-      for(const g of [m.geo.skin,m.geo.shown,m.geo.teeth,m.geo.paint,job.look==='hide' && m.geo.nature]) if(g)all.push(sample(g,1,10))
-      samples=new Float32Array(all.reduce((s,x)=>s+x.length,0))
+    let box=null,samples,proxyCount=0
+    if(job.live)samples=new Float32Array(0)
+    else{
+      const frame=measurements(m,matrices,!!(hide&&m.geo.nature),posed)
+      if(!job.thumbnail)m.frame=frame
+      box=frame.box.slice()
+      proxyCount=frame.all[0].length/3
+      samples=new Float32Array(frame.length)
       let at=0
-      for(const a of all){samples.set(a,at);at+=a.length}
+      for(const a of frame.all){samples.set(a,at);at+=a.length}
     }
     const part=new Uint8Array(proxyCount), side=new Uint8Array(proxyCount), load=new Int16Array(proxyCount).fill(-1)
     for(let i=0;i<proxyCount;i++){part[i]=B.part[i*5];side[i]=B.side[i*5]}
@@ -96,7 +129,7 @@ export function quadEngine(normals,posed) {
       return [0,1,2].map(i=>matrices[h+i]*x+matrices[h+i+4]*y+matrices[h+i+8]*z+t*matrices[h+i+12])
     }
     const eyes=m.eyes.map(eye=>({at:transform(eye.at,1,eye.joint),look:transform(eye.look,0,eye.joint),r:eye.r}))
-    const out={type:'result',id:job.id,key,matrices,report:m.report,box:job.live?null:box,air:0,samples,part,side,load,proxyCount,eyes}
+    const out={type:'result',id:job.id,key,hide,matrices,report:m.report,box,air:0,samples,part,side,load,proxyCount,eyes}
     // Project the forefoot, not the hinge, onto the stage for a contact shadow.
     if(layout.kind==='fish'||job.w.base==='fish')out.air=.24
     if(layout.kind==='bird' && (Math.abs(edit.body?.[0]??0)>5 || (edit.wingL?.[0]??0)>22))out.air=.28
@@ -104,7 +137,7 @@ export function quadEngine(normals,posed) {
       const i=layout.ids.indexOf(id)
       return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*(layout.beast??layout).footY)
     })
-    if(job.have!==key)out.geo={...m.geo,hide:job.look==='hide'}
+    if(job.have!==key)out.geo={...m.geo,hide}
     if(job.drag)out.edit=edit
     if(job.joints)Object.assign(out,{dots,sel,follow:{},pairs:1})
     return out

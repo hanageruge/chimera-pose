@@ -6,6 +6,9 @@ export function quadKit(layout) {
   const index = new Map(layout.ids.map((k,i)=>[k,i]))
   function target(size) {
     const P=[], J=[], W=[], F=[], extra=[]
+    // Reuse the short working lists. Most vertices are influenced by one or
+    // two bones, and allocating entries, filters and tuples per vertex is costly.
+    const keys=[],weights=[]
     function vertex(at,bind,meta) {
       const n = P.length/3
       P.push(at[0], at[1], at[2])
@@ -15,23 +18,34 @@ export function quadKit(layout) {
         if (b===undefined) throw Error('Unknown bone '+bind)
         J.push(b,0,0,0); W.push(255,0,0,0)
       } else {
-        const list=Object.entries(bind).filter(([,w])=>w>0)
-        if (list.length>4) {list.sort((a,b)=>b[1]-a[1]);list.length=4}
-        if(!list.length) throw Error('Missing weight')
-        const total=list.reduce((s,v)=>s+v[1],0)
+        let count=0,total=0
+        for(const key in bind)if(Object.hasOwn(bind,key)&&bind[key]>0){
+          const w=bind[key]
+          keys[count]=key;weights[count]=w;count++;total+=w
+        }
+        if(count>4){
+          // Preserve tie order for the few vertices that need pruning.
+          const list=Object.entries(bind).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1])
+          count=4;total=0
+          for(let j=0;j<4;j++){
+            keys[j]=list[j][0];weights[j]=list[j][1];total+=weights[j]
+          }
+        }
+        if(!count) throw Error('Missing weight')
         let used=0
-        for(let j=0;j<4;j++) {
-          if(j>=list.length) {J.push(0);W.push(0);continue}
-          const [key,w]=list[j], id=index.get(key)
-          if(id===undefined) throw Error('Unknown bone '+key)
-          const q=j===list.length-1?255-used:Math.min(255-used,Math.round(255*w/total))
+        for(let j=0;j<count;j++) {
+          const id=index.get(keys[j])
+          if(id===undefined) throw Error('Unknown bone '+keys[j])
+          const q=j===count-1?255-used:Math.min(255-used,Math.round(255*weights[j]/total))
           J.push(id); W.push(q); used+=q
         }
+        for(let j=count;j<4;j++){J.push(0);W.push(0)}
       }
       return n
     }
     const tri=(a,b,c)=>{F.push(a,b,c)}
     function tube(path,bind,meta,sides=12) {
+      if(layout.preview && sides>6)sides=Math.max(6,Math.round(sides*.64))
       let prev, u=new V(1,0,0)
       const point=new V(), v=new V(), t=new V(), start=new V(), c=new V()
       const data=(a,i)=>typeof a==='function'?a(i):a
@@ -65,6 +79,7 @@ export function quadKit(layout) {
       }
     }
     function ball([x,y,z],[rx,ry,rz],bind,meta,sides=12,rows=8) {
+      if(layout.preview&&rows>5)rows=Math.max(5,Math.round(rows*.68))
       const path=[]
       for(let i=0;i<=rows;i++){
         const a=Math.PI*(i/rows-.5)
@@ -73,8 +88,11 @@ export function quadKit(layout) {
       tube(path,bind,meta,sides)
     }
     const finish=normals=>{
-      const p=Float32Array.from(P), f=Uint32Array.from(F)
-      return {P:p,F:f,J:Uint16Array.from(J),W:Uint8Array.from(W),N:normals(p,f),...(size?{extra:Float32Array.from(extra)}:{})}
+      // WebGL reserves index 65535 for primitive restart. Bone IDs are
+      // attributes, so all 256 unsigned-byte values are usable there.
+      const p=new Float32Array(P), f=P.length/3<=65535?new Uint16Array(F):new Uint32Array(F)
+      const joints=index.size<=256?new Uint8Array(J):new Uint16Array(J)
+      return {P:p,F:f,J:joints,W:new Uint8Array(W),N:normals(p,f),...(size?{extra:new Float32Array(extra)}:{})}
     }
     return {vertex, tri, tube, ball, finish, P,F,J,W,extra}
   }

@@ -1,6 +1,6 @@
 import { isFusion, stations } from './fusion.js'
 import { animals, types, isSpecies, isAnimal, dimensions } from './fauna.js'
-import { QUADS, quadLabels, quadRanges, quadTraits, isQuad, natural, natureTypes, natureRanges } from './quad-layout.js'
+import { QUADS, quadLabels, quadRanges, quadTraits, isQuad, natural, natureTypes, natureRanges, hasRelief } from './quad-layout.js'
 import { quadPoses, quadPoseNames } from './quad-poses.js'
 import { W } from './words.js'
 
@@ -22,25 +22,30 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
   $('quadReset').onclick=()=>change(()=>{
     const s=get()
     if(isFusion(s.w)){for(const [key,part] of Object.entries(stations))if(!s.w.locks.includes(key))for(const k of part.knobs)s.w[k]=1;fitPose();return}
-    s.w=isSpecies(s.w)?structuredClone(animals[s.w.id].w):{...structuredClone(QUADS[s.w.id].w),...natural(s.w)}; fitPose()
+    s.w=isSpecies(s.w)?{...structuredClone(animals[s.w.id].w),...natural(s.w)}:{...structuredClone(QUADS[s.w.id].w),...natural(s.w)}; fitPose()
   })
   const items=$('quadNature')
   for (const [key,label] of Object.entries(natureTypes)) {
     const b=el('button',{type:'button',textContent:label,onclick:()=>change(()=>{
       const s=get(),w=s.w
+      if(w.locks?.includes('skin'))return
       s.k='hide'
       if(key==='none') {delete w.nature;delete w.density;delete w.growth}
-      else Object.assign(w,natural({...w,nature:key}))
+      else {
+        const coat=natural({...w,nature:key})
+        delete w.density;delete w.growth
+        Object.assign(w,coat)
+      }
     })})
-    b.dataset.nature=key; items.append(b)
+    b.dataset.nature=key; (['none','rock','crystal','roots'].includes(key)?items:$('otherCoats')).append(b)
   }
   const inputs=[]
   function createSliders(kind){
     inputs.length=0
     $('quadSliders').replaceChildren()
     $('natureKnobs').replaceChildren()
-    const names=kind?kind.knobs:{...quadLabels,density:'密度',growth:'大きさ'}
-    const ranges=kind?Object.fromEntries(Object.keys(names).map(k=>[k,[.75,1.25]])):{...quadRanges,...natureRanges}
+    const names={...(kind?.knobs??quadLabels),density:'密度',growth:'大きさ'}
+    const ranges={...(kind?Object.fromEntries(Object.keys(kind.knobs).map(k=>[k,[.75,1.25]])):quadRanges),...natureRanges}
     for(const [key,[lo,hi]] of Object.entries(ranges)){
       const id='shape-'+key
       const input=el('input',{id,type:'range',min:Math.round(lo*100),max:Math.round(hi*100),step:1})
@@ -98,11 +103,14 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
     }
     for(const k of ['quadPanel','quadPick','showHumans']) $(k).hidden=!quad
     for(const k of ['sex','support','humanBody','humanPick','how']) $(k).hidden=quad||k==='how'&&!$('detail').hidden
-    $('quadCoat').hidden=!isQuad(s.w)
+    $('quadCoat').hidden=!quad
     if(!quad)return
-    const v=kind?dimensions(s.w):{...quadTraits(s.w), ...natural(s.w)}
-    $('natureKnobs').hidden=!v.nature
-    for(const b of items.children)press(b,b.dataset.nature===(v.nature||'none'))
+    const v=kind?{...dimensions(s.w),...natural(s.w)}:{...quadTraits(s.w), ...natural(s.w)}
+    $('natureKnobs').hidden=!hasRelief(v.nature)
+    $('coatMore').hidden=!kind
+    for(const b of $('quadCoat').querySelectorAll('[data-nature]'))press(b,b.dataset.nature===(v.nature||'none'))
+    const extra=$('otherCoats').querySelector('[aria-pressed=true]')
+    $('extraFinish').textContent=extra?'その他の素材　'+extra.textContent:'その他の素材'
     inputs.forEach(f=>f(v))
     const changed=isFusion(s.w)?Object.keys(kind.knobs).some(k=>v[k]!==1):Object.keys(kind?.knobs??quadRanges).some(k=>v[k]!== (animals[id]??QUADS[id]).w[k])
     $('quadReset').disabled=!changed

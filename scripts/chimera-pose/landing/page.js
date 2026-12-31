@@ -1,3 +1,22 @@
+// Each preview is an ordinary link. The landing page needs no 3D renderer.
+function alternate(row, panels, changed) {
+  const buttons = row.querySelectorAll('button')
+  buttons.forEach((button,i) => {
+    button.onclick = () => {
+      buttons.forEach((b,j) => {
+        b.setAttribute('aria-pressed',i===j)
+        panels[j].hidden = i!==j
+      })
+      changed?.(panels[i])
+    }
+  })
+  row.hidden = false
+}
+alternate(document.querySelector('.material-picker'),document.querySelectorAll('[data-material]'),link=>{
+  document.querySelector('.actions .primary').href=link.href
+})
+alternate(document.querySelector('.hybrid-head .picks'),document.querySelectorAll('.creature-grid'))
+
 const list = document.querySelector('#strip')
 const arrows = document.querySelector('.arrows')
 const [prev, next] = arrows.children

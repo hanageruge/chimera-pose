@@ -287,6 +287,56 @@ const DEAD_LIGHT = `
 // The selected material replaces the entire skin in the bind frame, including
 // the jaw, legs, feet and end of the tail. Local relief is independent of it.
 const WILD_SURFACE = {
+  skin:`
+    coat=mix(dye,vec3(.39,.19,.115)*(.84+.32*tone+.12*mottling),.44);
+    coat*=1.-.58*socketShade;
+    height=.00051*grain+.00028*mottling; coatRough=.54+.13*grain;
+  `,
+  pelt:`float plateShare=0.;`+FUR+`
+    coat=mix(coat,coat*vec3(1.28,1.18,1.14),.48+tone*.48);
+    coatSheen*=1.42;
+  `,
+  plume:`
+    vec3 vane=vRest*vec3(19.,12.,15.);
+    vane.z+=.37*vane.y;
+    vec2 overlap=scales(vane+.16*washLow);
+    float streak=noise3(vRest*vec3(219.,34.,72.)+1.3*washLow);
+    vec3 petrol=mix(vec3(.023,.034,.072),vec3(.012,.22,.185),overlap.y);
+    coat=mix(dye,petrol,.54)*(.4+.75*overlap.x+.44*streak+.56*tone);
+    height=.0022*overlap.x+.0013*streak;
+    coatRough=.49;coatSheen=1.25;
+  `,
+  shell:`
+    vec3 hull=vRest*vec3(5.,8.,6.);
+    hull.y+=.21*hull.z;
+    vec2 carapace=scales(hull+.09*mottling);
+    float bevel=smoothstep(.008,.21,carapace.x);
+    float edgePlate=1.-smoothstep(.035,.22,abs(carapace.x-.23));
+    coat=(.51*dye+vec3(.11,.043,.018)*(.9+.5*carapace.y))*(.08+bevel*(.49+.97*carapace.y)+edgePlate*.38);
+    height=.01*bevel+.0017*edgePlate+.0005*grain;
+    coatRough=.31+.15*carapace.y;coatSheen=.51;
+  `,
+  decay:PARCHMENT,
+  specter:`
+    float ebb=noise3(vRest*vec3(12.,3.,14.)+.9*washLow);
+    coat=(dye*.24+vec3(.014,.12,.165))*(.21+ebb);
+    coatRough=.73;
+  `,
+  ice:`
+    vec2 floes=scales(vRest*vec3(6.,3.,5.)+.34*washLow);
+    float crack=1.-smoothstep(.0,.065,floes.x);
+    float fog=smoothstep(.22,.83,floes.y+.34*mottling+.18*grain);
+    coat=mix(.24*dye+vec3(.012,.135,.24),vec3(.54,.76,.87),.68*fog+.32*crack);
+    height=.0014*floes.x-.0017*crack+.0007*grain;
+    coatRough=.17+.35*fog;coatSheen=1.61;
+  `,
+  lava:`
+    vec2 crust=scales(vRest*vec3(9.,10.,9.)+.36*washLow+.11*mottling);
+    float glow=(1.-smoothstep(.004,.112,crust.x))*(.35+.78*crust.y+.17*mottling);
+    coat=(vec3(.016,.011,.014)+.047*dye)*(.71+.56*crust.y+.33*grain);
+    height=.006*crust.x+.0021*grain-.004*glow;
+    coatRough=.82;
+  `,
   rock:`
     vec3 slab=vRest*vec3(8.6,10.,8.5)+.37*washLow+.12*mottling;
     vec2 chips=scales(slab);
@@ -337,6 +387,10 @@ const WILD_SURFACE = {
   `
 }
 const WILD_CATCH = {
+  lava:`outgoingLight+=vec3(1.86,.22+.31*glow,.014)*glow*glow;`,
+  specter:`outgoingLight+=vec3(.27,.95,1.15)*(.12*ebb+1.32*softRim);diffuseColor.a=clamp(.36+.47*ebb+.19*softRim,.21,.97);`,
+  ice:`outgoingLight+=vec3(.43,.75,.92)*(.13*crack+.55*softRim);`,
+  plume:`outgoingLight+=vec3(.01,.27,.31)*softRim;`,
   rock:`outgoingLight+=vec3(.36,.084,.01)*groove*smoothstep(.16,.48,washLow+.17*grit)*(1.-claw);`,
   crystal:`outgoingLight+=vec3(.044,.42,.47)*(.48*softRim+.29*edge*facet+.08*facet*facet)*(1.-claw);`,
   roots:''
@@ -386,7 +440,7 @@ export function hideMaterial({ lids = false } = {}) {
       finish = next; spirit = fx
       // Depth still hides the face behind the skull. Draw the translucent
       // surface once; otherwise both sides of a fold double its opacity.
-      m.transparent = fx === 'ghost' && !lids
+      m.transparent = (fx === 'ghost'||next==='specter') && !lids
       m.forceSinglePass = m.transparent
       m.needsUpdate = true
     }

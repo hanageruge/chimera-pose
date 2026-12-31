@@ -1,3 +1,4 @@
+import { natural, natureTypes } from './quad-layout.js'
 // Recipes contain only choices and dimensions. Derived geometry and images never enter a link.
 export const isFusion=w=>w?.id==='fusion'
 export const stations={
@@ -40,7 +41,7 @@ export function readFusion(w){
   out.enamel=['jade','ruby'].includes(w.enamel)?w.enamel:out.base==='fish'?'jade':'ruby'
   out.mode=Object.hasOwn(mutationModes,w.mode)?w.mode:'all'
   out.locks=Object.keys(locks).filter(k=>Array.isArray(w.locks)&&w.locks.includes(k))
-  return out
+  return Object.assign(out,natural(w))
 }
 export function presetFusion(id){
   const [,frame,face,base,wings,limbs,heads,c,t]=breeds[id]
@@ -56,7 +57,7 @@ export function exchange(w,key,value) {
 }
 export const usableKnobs=w=>Object.keys(knobs).filter(k=>k!=='wingScale'||w.wings!=='none')
 const colours=['deep','rust','moss','violet','bone','stone']
-const textures=['fur','scales','smooth']
+const textures=['fur','scales','smooth',...Object.keys(natureTypes).filter(k=>k!=='none')]
 export function familyKey(w){return 'fusion/'+signature(w)}
 export function retainPose(s,w){
   const before=s.w
@@ -115,9 +116,18 @@ export function children(s,nonce){
       }
     }
     if(surface&&(mode==='skin'||mode==='all')){
-      c=pick(colours);t=pick(textures)
+      c=pick(colours)
+      const finish=mode==='skin'&&attempt<textures.length?textures[(attempt*5+(nonce>>>0))%textures.length]:pick(textures)
+      if(Object.hasOwn(natureTypes,finish)){
+        const coat=natural({...w,nature:finish})
+        delete w.density;delete w.growth
+        Object.assign(w,coat)
+      }else{
+        delete w.nature;delete w.density;delete w.growth
+        t=finish
+      }
     }
-    const fingerprint=(x,col,texture)=>JSON.stringify([signature(x),...usableKnobs(x).map(k=>x[k]),col,texture])
+    const fingerprint=(x,col,texture)=>JSON.stringify([signature(x),...usableKnobs(x).map(k=>x[k]),col,x.nature??texture])
     const key=fingerprint(w,c,t)
     if(key===fingerprint(parent,s.c,s.t??'scales')||seen.has(key))continue
     seen.add(key)
@@ -135,7 +145,7 @@ export function labelChild(parent,child,words) {
   const w=child.w,before=parent.w
   const changes=Object.keys(stations).filter(k=>before[k]!==w[k]).map(k=>k==='heads'?'頭'+stations[k].choices[w[k]]:stations[k].choices[w[k]])
   if(changes.length)return changes.slice(0,2).join('・')
-  if(parent.c!==child.c||parent.t!==child.t)return words.hides[child.c]+'・'+words.surfaces[child.t??'scales']
+  if(parent.c!==child.c||parent.t!==child.t||before.nature!==w.nature)return words.hides[child.c]+'・'+(natureTypes[w.nature]??words.surfaces[child.t??'scales'])
   const k=usableKnobs(w).sort((a,b)=>Math.abs(w[b]-before[b])-Math.abs(w[a]-before[a]))[0]
   return knobs[k]+' '+Math.round(w[k]*100)+'%'
 }

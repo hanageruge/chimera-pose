@@ -13,11 +13,15 @@ export function quadTraits(w) {
   }
   return out
 }
-export const natureTypes = {none:'元の外皮',rock:'岩石',crystal:'結晶',roots:'樹木'}
+export const natureTypes = {none:'元の外皮',rock:'岩石',crystal:'結晶',roots:'樹木',
+  skin:'素肌',pelt:'長い毛',plume:'羽毛',shell:'甲殻',decay:'腐敗',specter:'霊体',ice:'氷',lava:'溶岩'}
+export const hasRelief=k=>['rock','crystal','roots','pelt','plume'].includes(k)
 export const natureRanges = {density:[.25,1], growth:[.55,1.5]}
 export function natural(w) {
-  if (!['rock','crystal','roots'].includes(w.nature)) return {}
+  if (!Object.hasOwn(natureTypes,w.nature)||w.nature==='none') return {}
+  if (!['fusion','bird','snake','fish'].includes(w.id)&&!['rock','crystal','roots'].includes(w.nature)) return {}
   const result={nature:w.nature}
+  if(!hasRelief(w.nature))return result
   for(const [key,[lo,hi]] of Object.entries(natureRanges)) {
     result[key]=Number.isFinite(w[key]) ? Math.max(lo,Math.min(hi,w[key])) : key==='density'?.75:1
   }

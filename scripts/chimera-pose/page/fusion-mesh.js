@@ -150,7 +150,7 @@ function joinTail(l,kit){
   }
 }
 export function sculpt(l,kit){
-  if(l.beast)quadBody({...l.beast,layer:l.layer,seed:l.seed},kit)
+  if(l.beast)quadBody({...l.beast,preview:l.preview,layer:l.layer,seed:l.seed},kit)
   else { human(l,kit);joinTail(l,kit) }
   for(const face of l.faces)fitHead(l,kit,face)
   if(l.w.wings!=='none')wings(l,kit)

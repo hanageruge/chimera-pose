@@ -47,7 +47,7 @@ function contour(skin,field,nx,ny,nz,step,x0,z0,coat) {
       }
     }
   } while(touched)
-  const ids=new Int32Array(field.length)
+  const ids=new Int32Array(field.length).fill(-1)
   for (let k=0;k<nz-1;k++) for (let j=0;j<ny-1;j++) {
     for (let i=0,t=k*pitch[2]+j*nx; i<nx-1; i++,t++) {
       const inside=field[t]<0
@@ -71,6 +71,7 @@ function contour(skin,field,nx,ny,nz,step,x0,z0,coat) {
         if ((field[t+pitch[a]]<0)===inside) continue
         const u=pitch[(a+1)%3],v=pitch[(a+2)%3]
         const b=ids[t-u],o=ids[t-u-v],d=ids[t-v]
+        if(!(b>=0&&o>=0&&d>=0))throw Error("Body surface exceeds sampling grid")
         if (inside) { skin.tri(id,b,o);skin.tri(id,o,d) }
         else { skin.tri(id,d,o);skin.tri(id,o,b) }
       }
@@ -181,11 +182,22 @@ function limb(l,rear) {
 
 function coatMesh(l,skin,rib,front,hind) {
   const {dino:d,girth:g,points:p,layer,ridge} = l
-  const step=d?.022:.017
-  const half=Math.ceil(((d||l.heavy)?.708:.39)*Math.max(1,g)/step)+3
-  const x0=-half*step,z0=rib.lo-3*step
-  const nx=2*half+1,nz=Math.ceil((rib.hi-z0)/step)+4
+  const step=(d?.022:.017)*(l.preview?1.48:1)
   const ny=Math.ceil(Math.max(front.top,hind.top,p.head[1]+.5,p.chest[1]+.51)/step)+3
+  // A borrowed hind limb can extend behind the host's croup. Keep an
+  // exterior cell around every sampled cross section, including the blend.
+  let left=((d||l.heavy)?.708:.39)*Math.max(1,g),lo=rib.lo,hi=rib.hi
+  for(const leg of [front,hind])for(let j=1;j<ny-1;j++){
+    const row=leg.at(j*step)
+    if(!row)continue
+    const [,x,z,w,h]=row
+    left=Math.max(left,x+w)
+    lo=Math.min(lo,z-h)
+    hi=Math.max(hi,z+h)
+  }
+  const half=Math.ceil(left/step)+3
+  const x0=-half*step,z0=rib.lo-(3+Math.ceil((rib.lo-lo)/step))*step
+  const nx=2*half+1,nz=Math.ceil((hi-z0)/step)+4
   const field=new Float32Array(nx*ny*nz).fill(.2)
   const offset=(j,k)=>nx*(j+k*ny)
   for(let k=0;k<nz;k++) {

@@ -79,6 +79,7 @@ used.push({what:'Bird, cobra and shark skeletal layouts, surfaces, attachment fr
 const quadUI=['quad-controls.js','fusion-controls.js']
 used.push({what:'Modular chimeras: original armoured humanoid, shared waist ring, articulated tails, head branches and wings. Original poses and presets.',license:'own work'})
 for(const file of [...quadCommon,...quadWork,...quadUI]) copyFileSync(here+'page/'+file,page+file)
+used.push({what:'Full-body creature finishes, generated relief, plumage, material samples and hybrid images. Drawn by this project from the rest mesh, without downloaded textures.',license:'own work'})
 used.push({what:'Four-legged skeletons, beast, horned dinosaur body and poses. Dinosaur head derived from the Triceratops skull and mandible listed above.',license:'own work'})
 
 function transform(text, file) {
