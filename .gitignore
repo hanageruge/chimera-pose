@@ -5,3 +5,19 @@ out/
 *.log
 test-results/
 playwright-report/
+
+# Keep the separately produced trailer and soundtrack outside this repository.
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.wav
+*.aif
+*.aiff
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.mid
+*.midi

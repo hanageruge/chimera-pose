@@ -92,9 +92,15 @@ CHIMERA_ALL_COATS=1 node --test scripts/chimera-pose/test/whole-surface.test.mjs
 
 - 人体表面と骨の出典は [素材台帳](scripts/pose-studio/page/ledger.json)、動物の頭骨と加工の記録は [動物の素材台帳](scripts/chimera-pose/animals/sources.json) にあります。外部の造形素材にはCC0のデータを使用しています。
 - 人型のポーズはCC0の477件と自作の1,495件です。[ポーズ台帳](scripts/pose-studio/page/poses-ledger.json) と素材台帳で出典を確認できます。
-- Three.js 0.159.0とOrbitControlsに [MITライセンス](docs/three-LICENSE.txt) が適用されます。出力にも同梱します。自作部分の再配布条件は未設定です。
+- 台帳の「自作（JINTAI 3D）」と「own work」は制作元を示します。このリポジトリに収録した自作部分には、以下のCC0を適用します。
 
 関節範囲や体を支える太さは創作用の推定です。実在する動物の生体力学や疾患を示すものではありません。極端な体形や多腕では体と装飾が重なることがあります。ケンタウロスの四脚は歩幅を指定して形を作ります。
+
+## ライセンス
+
+このリポジトリに収録した Chimera Pose の自作コード、骨格、造形、素材、ポーズ、画像、デザイン、文書を [CC0 1.0 Universal](LICENSE) のもとで提供します。第三者の素材とライブラリにはそれぞれの元の条件が適用されます。Three.js 0.159.0 と OrbitControls の [MITライセンス](docs/three-LICENSE.txt) はビルドにも同梱します。紹介動画とBGMはリポジトリに含めず、このCC0の対象外とします。
+
+To the extent possible under law, the creator of Chimera Pose dedicates the original contributions in this repository to the public domain under [CC0 1.0 Universal](LICENSE). These include the original code, rigs, models, materials, poses, images, design and documentation. Third-party works retain their respective terms, including the [MIT license](docs/three-LICENSE.txt) for Three.js and OrbitControls. The separately produced trailer and soundtrack are outside this dedication and are not included in this repository.
 
 ## 紹介ページ
 

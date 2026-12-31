@@ -66,7 +66,7 @@ for (const [id, c] of Object.entries(catalog)) {
   else throw Error('no pose for ' + id)
   rows.push(row)
 }
-used.push({ what: `poses (${rows.length})`, license: licences })
+used.push({ what: `poses (${rows.length})`, license: 'CC0-1.0', provenance: licences })
 packed.poses = gzipSync(JSON.stringify(rows), { level: 9 })
 
 // ---------------------------------------------------------------- the code: the modules as one plain script
@@ -114,6 +114,7 @@ const min = read(three + '/build/three.module.min.js'), last = /export\s*\{([^}]
 if (!last || /^\s*import\b/.test(min)) throw Error('unexpected three.module.min.js')
 const threeCode = `var THREE = (() => {\n${min.slice(0, last.index)}\nreturn { ${last[1].split(',').map(x => { const [a, b] = x.trim().split(/\s+as\s+/); return b ? `${b}: ${a}` : a }).join(', ')} }\n})()\n`
 const licence = read(three + '/LICENSE')
+const cc0 = read(here + '../../LICENSE')
 
 // How each build reads its data and starts the engine. A worker where one can start, else the same code on the page.
 const hostCommon = `const noWorker = () => { try { return /[?&]noworker/.test(location.search) } catch { return false } }
@@ -161,11 +162,23 @@ writeFileSync(site + 'worker.js', "if (typeof importScripts === 'function') impo
 writeFileSync(site + 'vendor/three.js', threeCode)
 writeFileSync(site + 'vendor/three-LICENSE.txt', licence)
 for (const [n, b] of Object.entries(packed)) writeFileSync(site + `data/${n}.bin`, b)
-used.push({ what: 'three.js 0.159 and OrbitControls', license: 'MIT' })
+// Keep the source ledgers intact. Declare the terms for the included work here.
+for (const item of used) {
+  if (item.license === 'own work' || item.license === '自作（JINTAI 3D）') {
+    item.provenance = item.license
+    item.license = 'CC0-1.0'
+  }
+}
+used.push({what:'Original Chimera Pose code, rigs, models, materials, poses, images, design and documentation. The separate trailer and soundtrack are excluded.', license:'CC0-1.0', file:'LICENSE.txt'})
+writeFileSync(site + 'LICENSE.txt', cc0)
+used.push({ what: 'three.js 0.159 and OrbitControls', license: 'MIT', file:'vendor/three-LICENSE.txt' })
 writeFileSync(site + 'sources.json', JSON.stringify(used, null, 1) + '\n')
 
 const inline = (id, code, type) => { if (/<\/script|<!--/i.test(code)) throw Error('cannot inline ' + id); return `<script${id ? ` id="${id}"` : ''}${type ? ` type="${type}"` : ''}>\n${code}</script>\n` }
-const single = html.replace('<!--install-->', '<link rel="icon" href="data:,">').replace('<!--style-->', () => `<!-- three.js and OrbitControls:\n${licence}-->\n<style>\n${css}</style>`).replace('<!--script-->', () =>
+const single = html.replace('<!--install-->', '<link rel="icon" href="data:,">').replace('<!--style-->', () => `<!-- Original Chimera Pose work: CC0-1.0. Third-party terms are preserved.
+${cc0}
+-->
+<!-- three.js and OrbitControls:\n${licence}-->\n<style>\n${css}</style>`).replace('<!--script-->', () =>
   Object.entries(packed).map(([n, b]) => inline('data-' + n, b.toString('base64') + '\n', 'text/plain')).join('') +
   inline('three', threeCode) + inline('engine', engineCode, 'text/plain') + inline('', singleHost + uiCode))
 writeFileSync(out + 'chimera-pose.html', single)

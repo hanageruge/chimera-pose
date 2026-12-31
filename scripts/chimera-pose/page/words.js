@@ -111,5 +111,5 @@ export const W = {
     'これは絵を作るための規則です。人の骨が折れるかどうかの予測には使えません。'
   ],
   mass: kg => `この体の重さの目安：約${kg}kg`,
-  credits: '素材：人の骨は Blender Studio の骨格（CC0）、皮膚は MakeHuman（CC0）、ポーズは CC0 と自作。3D表示は three.js（MIT）。'
+  credits: '自作コード・造形・ポーズは CC0 1.0。人の骨は Blender Studio、皮膚は MakeHuman、外部ポーズも CC0。3D表示は Three.js と OrbitControls（MIT）。'
 }

@@ -1,6 +1,7 @@
 {
  "name": "chimera-pose",
  "private": true,
+ "license": "CC0-1.0",
  "version": "0.1.0",
  "description": "3D creature creator and pose editor based on Karada Pose",
  "type": "module",
