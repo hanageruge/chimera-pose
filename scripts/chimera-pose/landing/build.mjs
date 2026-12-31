@@ -114,14 +114,14 @@ ${modes.map(([,name],i)=>`<button aria-pressed="${!i}">${name}</button>`).join('
 <section id="about" class="wrap info">
 <h2>${t('Chimera Poseについて','About Chimera Pose')}</h2>
 ${faq(t('組み合わせは何通り？','How many combinations are there?'),t('二足型で、骨や指の本数、パーツ、色、質感など15項目を掛け合わせると、理論上は'+total+'通りです。細かな長さの調整やポーズは除いています。見た目が似る組み合わせもあります。','For two-legged creatures, fifteen settings such as bone counts, body parts, color and surface yield '+total+' theoretical combinations. This excludes poses and fine adjustments. Some choices may look alike.'))}
-${faq(t('部位名の横に付く「•」の意味は？','What does the dot after a body part mean?'),t('標準の体から設定が変わっている印です。原型を選んだり、「おまかせ」を押したりしたときにも付きます。','That part differs from the base body. Presets and random choices can also change these settings.'))}
+${faq(t('一部だけ標準に戻すには？','How do I reset just one part?'),t('「骨格」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Skeleton tab (骨格), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
 ${faq(t('スマホで動きが重いときは？','How can I edit on a slower phone?'),t('「骨だけ」で大まかな形を決めてから「皮膚で覆う」に戻すと、つまみを動かす間の計算が軽くなります。体形やポーズは端末内で計算します。','Adjust the proportions in 骨だけ (bones only), then switch back to 皮膚で覆う (skin). The editor computes the shape and pose on your device.'))}
 ${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、ポーズはCC0の477件と自作の1,495件です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The pose library includes 477 CC0 and 1,495 original poses.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}
 </section>
 </main>
 <footer class="wrap"><div>${brand}<p>${t('作者','By')} <a href="https://x.com/hanageruge">@hanageruge</a> 　<a href="https://hanageruge.github.io/karada-pose/">Karada Pose</a> 　<a href="https://jintai3d.com/">JINTAI 3D</a></p></div>
 <a class="primary" href="../">${t('アプリを開く','Open editor')}${icon('arrow')}</a></footer>
-${trailer?`<dialog aria-label="${t('Chimera Pose 紹介動画','Chimera Pose film')}"><button class="close" aria-label="${t('閉じる','Close')}">${icon('close')}</button><video controls playsinline preload="none" aria-label="${t('紹介動画・36秒、音楽付き','36-second trailer with music')}"></video></dialog>`:''}
+${trailer?`<dialog aria-label="${t('Chimera Pose 紹介動画','Chimera Pose film')}"><button class="close" aria-label="${t('閉じる','Close')}">${icon('close')}</button><video controls playsinline preload="none" aria-label="${t('紹介動画、日英字幕と音楽付き、36秒','36-second trailer with Japanese and English captions and music')}"></video></dialog>`:''}
 </body>
 </html>`)
   }

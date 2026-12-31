@@ -7,6 +7,8 @@ import { W } from '../page/words.js'
 for (const file of ['index.html', 'en.html']) test('LP links to editable presets and ships no film by default — '+file, () => {
   const base = new URL('../out/site/lp/',import.meta.url)
   const html = readFileSync(new URL(file,base),'utf8')
+  assert.doesNotMatch(html,/「•」|dot after a body part/)
+  assert.match(html,/標準と違う部位だけ表示.*標準に戻す/)
   const links = [...html.matchAll(/data-id="([a-z]+)" href="\.\.\/#m=([\w-]+)"/g)]
   assert.equal(links.length,14)
   assert.deepEqual(links.map(m=>m[1]).sort(), Object.keys(SPECIES).sort())

@@ -73,6 +73,14 @@ aside > section { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior:
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .grid button { padding: 4px 6px; font-size: .85rem; overflow-wrap: anywhere }
+#partFilter { margin: -6px 0 5px; font-size: .86rem; gap: 8px }
+#partFilter input { margin: 0 }
+#parts button { flex-direction: column; min-height: 54px; padding: 5px 2px; gap: 3px; font-weight: 600 }
+#parts small { font-size: .76rem; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums }
+#parts .changed { background: #362720; border-color: #995d41 }
+#parts .changed small, #partSummary { color: #ffb68d; font-weight: 500 }
+#partSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); line-height: 1.65; font-size: .84rem }
+#partSummary strong { grid-column: 1 / -1 }
 .wideseg button { flex: 1; min-height: 44px }
 .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 #animalPick, .knob.list .grid { margin-top: 6px }

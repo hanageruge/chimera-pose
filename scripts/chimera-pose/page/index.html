@@ -67,11 +67,13 @@
         <div class="grid" id="samples"></div>
         <div class="row"><button id="restore" type="button" data-t="restore"></button></div>
         <h2 data-t="partsTitle"></h2>
+        <label class="check" id="partFilter"><input type="checkbox" id="changesOnly" aria-controls="parts"><span id="changesCount"></span></label>
         <div class="grid" id="parts"></div>
         <p class="small" data-t="partsHint"></p>
       </div>
       <div id="detail" hidden>
         <div class="bar"><button id="back" type="button"></button><h2 id="partName"></h2><button id="resetPart" type="button" data-t="resetPart"></button></div>
+        <p id="partSummary" class="small" hidden></p>
         <label class="check" id="linkedRow"><input type="checkbox" id="linked" checked><span data-t="linked"></span></label>
         <p class="note" id="partLoad" hidden></p>
         <div id="knobs"></div>

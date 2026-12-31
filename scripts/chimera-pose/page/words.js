@@ -32,7 +32,11 @@ export const W = {
   handKinds: { human: '人の手', claws: 'かぎ爪' }, footKinds: { human: '人の足', claws: 'かぎ爪', hoof: 'ひづめ' },
   tails: { none: 'なし', short: '短い', middle: '長い', long: 'とても長い' }, handRow: '手', footRow: '足', fine: '大きさや形を調整',
   animalSource: '動物の骨：スミソニアン博物館のCC0データ（軽くするために簡略化し、大きさは人の体に合わせて変えています）。角・しっぽ・爪・ひづめは自作の形です。',
-  partsTitle: '部位を選んで変える', partsHint: '3Dの骨を押しても選べます。', back: '部位一覧', resetPart: 'この部位を戻す',
+  partsTitle: '部位を選んで変える', partsHint: '3Dの骨を押しても選べます。', back: '部位一覧', resetPart: '標準に戻す',
+  standard: '標準', differences: '標準と違う設定', changesOnly: n => '標準と違う部位だけ表示（' + n + '）',
+  unequal: '左右差あり', eyesOff: '非表示', armsTotal: n => n + '本', perHand: n => '片手' + n + '本',
+  ratio: n => n + '倍', openAngle: n => '開き' + n + '°', bulge: n => '突出' + n + '%',
+  shortKnobs: { size: '大きさ', tall: '縦', wide: '幅', deep: '前後', length: '長さ', long: '長さ', thick: '太さ', width: '幅', depth: '奥行', gap: '間隔', pupil: '瞳', spread: '開き' },
   linked: '左右そろえる', left: '左', right: '右',
   parts: { eyes: '目', head: '頭', horns: '角', tail: 'しっぽ', jaw: '下顎骨', cervical: '首の骨', clavicle: '鎖骨', ribs: '肋骨・胸', lumbar: '腰の骨', pelvis: '骨盤', arms: '腕の本数', upperArm: '上腕', forearm: '前腕', hand: '手', fingers: '指', thigh: 'もも', shank: 'すね', foot: '足' },
   knobs: {

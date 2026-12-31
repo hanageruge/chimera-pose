@@ -407,6 +407,34 @@ function text(key, v) {
   if (key === 'eyes.bulge') return W.percent(Math.round(v * 100))
   return W.times(trim(v))
 }
+const choiceNames = { 'ribs.mode': W.modes, 'eyes.kind': W.pupils, 'eyes.iris': W.irises, 'head.kind': W.heads, 'horns.kind': W.hornKinds, 'hands.kind': W.handKinds, 'feet.kind': W.footKinds }
+
+// Use the same units as the editor. The list shows one value. Opening the part shows every difference.
+function partValue(key, v) {
+  if (key === 'head.kind' && v === 'deer' && state.w?.id === 'minotaur') return W.bullHead
+  if (spec(key).list) return choiceNames[key][v]
+  if (key === 'eyes.show') return W.eyesOff
+  if (key === 'eyes.shape') return W.shape(v)
+  if (key === 'eyes.bulge') return W.bulge(Math.round(v * 100))
+  if (key === 'jaw.open') return W.openAngle(trim(v))
+  if (key === 'arms.pairs') return W.armsTotal(v * 2)
+  if (key === 'fingers.count') return W.perHand(v)
+  if (spec(key).int) return v + W.units[key]
+  return W.shortKnobs[key.split('.')[1]] + W.ratio(trim(v))
+}
+function partChanges(id) {
+  const changes = []
+  let asymmetric = false
+  for (const key of PARTS[id]) {
+    const [p, k] = key.split('.'), v = state.r[p]?.[k]
+    if (v === undefined) continue
+    if (typeof v === 'object') {
+      asymmetric = true
+      for (const side of ['L','R']) if (v[side] !== spec(key).def) changes.push(W.side[side] + partValue(key, v[side]))
+    } else changes.push(partValue(key, v))
+  }
+  return { changes, label: asymmetric ? W.unequal : changes[0] ?? W.standard }
+}
 let knobs = []
 function knob(key, side) {
   const s = spec(key), label = (side ? W[side === 'L' ? 'left' : 'right'] + '：' : '') + W.knobs[key]
@@ -417,7 +445,7 @@ function knob(key, side) {
     return el('label', { className: 'check' }, input, el('span', { textContent: label }))
   }
   if (s.list) {
-    const names = { 'ribs.mode': W.modes, 'eyes.kind': W.pupils, 'eyes.iris': W.irises, 'head.kind': W.heads, 'horns.kind': W.hornKinds, 'hands.kind': W.handKinds, 'feet.kind': W.footKinds }[key]
+    const names = choiceNames[key]
     const row = el('div', { className: key === 'head.kind' ? 'grid four' : s.swatch ? 'swatches' : 'row' }, ...s.list.map(m => {
       const b = el('button', { type: 'button', onclick: () => change(() => set(key, m)) })
       if (key === 'head.kind') { headButton(b, m); return b }
@@ -446,15 +474,26 @@ function buildKnobs() {
   $('linkedRow').hidden = !sided; $('linked').checked = linked
   $('knobs').replaceChildren(...PARTS[part].flatMap(k => spec(k).sides && !linked ? [knob(k, 'L'), knob(k, 'R')] : [knob(k)]))
 }
+let listPosition = 0
 function open(id) {
   if (!PARTS[id]) return
   tab('body')
+  if (!part) listPosition = $('tab-body').scrollTop
+  if (PARTS[id].some(key => value(key, 'L') !== value(key, 'R'))) linked = false
   part = id; $('home').hidden = true; $('detail').hidden = false; $('how').hidden = true
   $('partName').textContent = W.parts[id]; buildKnobs(); show(); paintBones(); partLoad()
   $('tab-body').scrollTop = 0
   if (low()) sheet(45)
 }
-function close() { part = null; $('home').hidden = false; $('detail').hidden = true; $('how').hidden = false; show(); paintBones() }
+function close() {
+  const source = $('parts').querySelector('[data-part="' + part + '"]')
+  part = null; knobs = []; $('home').hidden = false; $('detail').hidden = true; $('how').hidden = false
+  show(); paintBones()
+  $('tab-body').scrollTop = listPosition
+  const target = source.hidden ? $('changesOnly') : source
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({ block: 'nearest' })
+}
 $('back').textContent = '‹ ' + W.back
 $('back').onclick = close
 $('linked').onchange = e => { linked = e.target.checked; buildKnobs(); show() }
@@ -522,7 +561,7 @@ function showLineage() {
   $('formHint').textContent=id==='centaur'?W.horseNote:id==='ghost'?W.ghostNote:isSized()?W.tall:''
   $('formHint').hidden=!$('formHint').textContent
   if(id==='centaur') for(const k of ['stride','barrel']) { $(k).value=w[k]; $(k+'Out').textContent=Math.round(w[k]*100)+'%' }
-  for(const b of $('parts').children) b.hidden=hybrid(w)&&['foot','shank','thigh','tail'].includes(b.dataset.part)
+
   for(const b of $('animalTabs').children) b.hidden=hybrid(w)&&b.dataset.tab==='tail'
   if(hybrid(w)&&animalTab==='tail'){ animalTab='head';buildPicks() }
   for(const b of document.querySelectorAll('[data-set^="feet.kind"]')) b.closest('.limbrow').hidden=hybrid(w)
@@ -641,7 +680,38 @@ brood.onclose = () => { if(!brood.open) batch=null }
 // ---------------------------------------------------------------- lists on the screen
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 $('samples').replaceChildren(...SAMPLES.map(s => el('button', { type: 'button', textContent: W.samples[s.id], onclick: () => { change(() => { state.r = tidy(s.recipe); if (state.w) { delete state.e; delete state.w } }) } })))
-$('parts').replaceChildren(...Object.keys(PARTS).map(p => { const b = el('button', { type: 'button', textContent: W.parts[p], onclick: () => open(p) }); b.dataset.part = p; return b }))
+const partButtons = Object.keys(PARTS).map(id => {
+  const b = el('button', { type: 'button', onclick: () => open(id) }, el('span', { textContent: W.parts[id] }), el('small'))
+  b.dataset.part = id
+  return b
+})
+$('parts').replaceChildren(...partButtons)
+const availablePart = id => !hybrid(state.w) || !['foot','shank','thigh','tail'].includes(id)
+function filterParts() {
+  const only = $('changesOnly').checked
+  for (const b of partButtons) b.hidden = !availablePart(b.dataset.part) || (only && !b.classList.contains('changed'))
+}
+$('changesOnly').onchange = filterParts
+function showParts() {
+  let count = 0
+  for (const b of partButtons) {
+    const id = b.dataset.part, { changes, label } = partChanges(id)
+    const changed = changes.length > 0
+    if (changed && availablePart(id)) count++
+    b.classList.toggle('changed', changed)
+    if (b.lastChild.textContent !== label) b.lastChild.textContent = label
+    b.ariaLabel = W.parts[id] + '、' + (changed ? W.differences + '、' + changes.join('、') : W.standard)
+    if (id === part) {
+      $('resetPart').disabled = !changed
+      $('partSummary').hidden = !changed
+      $('partSummary').replaceChildren(el('strong', { textContent: W.differences }), ...changes.map(textContent => el('span', { textContent })))
+    }
+  }
+  if (!count) $('changesOnly').checked = false
+  $('changesOnly').disabled = !count
+  $('changesCount').textContent = W.changesOnly(count)
+  filterParts()
+}
 $('surprise').onclick = () => {
   // from 100000 up, seeds may draw animal parts
   const seed = 100000 + Math.floor(Math.random() * 900000)
@@ -705,7 +775,7 @@ function show() {
   dress()
   ;[...$('sex').children].forEach((b, i) => press(b, ['man', 'woman'][i] === state.x))
   SAMPLES.forEach((s, i) => press($('samples').children[i], same(tidy(s.recipe), state.r)))
-  for (const b of $('parts').children) { const changed = PARTS[b.dataset.part].some(k => { const [p, n] = k.split('.'); return state.r[p]?.[n] !== undefined }); b.textContent = W.parts[b.dataset.part] + (changed ? ' •' : '') }
+  showParts()
   if (document.activeElement !== $('s') || !before) $('s').value = state.s
   $('sOut').textContent = state.s.toFixed(1)
   for (const b of document.querySelectorAll('[data-pose]')) press(b, b.dataset.pose === state.p)
@@ -753,6 +823,9 @@ const low = () => grip.offsetParent && aside.offsetHeight < 140
 const sheet = to => aside.style.setProperty('--sheet', Math.max(0, Math.min(100, to)) + '%')
 let pull = null
 grip.setAttribute('aria-label', W.grip)
+// WebKit can retarget the synthetic click to a preset that just moved under the finger.
+// The grip already handles taps and drags in pointerup.
+grip.addEventListener('touchend', e => e.preventDefault(), { passive: false })
 grip.addEventListener('pointerdown', e => { pull = { id: e.pointerId, y: e.clientY, h: aside.offsetHeight, moved: false }; grip.setPointerCapture(e.pointerId) })
 grip.addEventListener('pointermove', e => { if (pull?.id !== e.pointerId) return; const d = pull.y - e.clientY; if (Math.abs(d) > 6) pull.moved = true; if (pull.moved) sheet(100 * (pull.h + d) / main.clientHeight) })
 grip.addEventListener('pointerup', () => { if (pull && !pull.moved) sheet(low() ? 45 : aside.offsetHeight > main.clientHeight * .5 ? 45 : 70); pull = null })
