@@ -1,4 +1,5 @@
 // Reuse the part picker portraits, never build intermediate 3D bodies.
+import { rouletteAudio } from './roulette-audio.js'
 import { labelChild } from './fusion.js'
 import { isQuad, quadVariants } from './quad-layout.js'
 import { isSpecies, variations } from './fauna.js'
@@ -37,6 +38,7 @@ export function createRoulette({$,el,art}) {
   const overlay = $('roulette'), wheel = overlay.querySelector('.wheel')
   const hub = overlay.querySelector('.hub'), button = $('surprise').querySelector('span')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const sound = rouletteAudio($('rouletteSound'))
   let frame = 0
   const active = () => !overlay.hidden
   function close() {
@@ -47,9 +49,14 @@ export function createRoulette({$,el,art}) {
     wheel.replaceChildren()
     button.textContent = W.surprise
   }
-  overlay.onclick = close
+  function skip() {
+    if (active() && !overlay.classList.contains('landed')) sound.finish()
+    close()
+  }
+  overlay.onclick = skip
   function spin(parent,result,pool,slot) {
     if (reduce.matches) return
+    sound.begin()
     const items = sectors(parent,result,pool,slot,art)
     const n = items.length, winner = slot % n, arc = 360 / n
     wheel.style.setProperty('--arc',arc+'deg')
@@ -60,7 +67,7 @@ export function createRoulette({$,el,art}) {
       if (trait) tile.append(el('small',{textContent:label}))
       return tile
     }))
-    let last = -1, landed = false, fading = false
+    let last = -1, landed = false, fading = false, boundary = 0
     function select(i) {
       if (last === i) return
       const item = items[i]
@@ -81,12 +88,20 @@ export function createRoulette({$,el,art}) {
       const progress = Math.min(1,elapsed / 1250)
       const angle = end * (1 - (1-progress)**2.45)
       wheel.style.transform = 'rotate('+angle+'deg)'
-      select((2*n-Math.round(angle/arc))%n)
-      if (!landed && progress===1) { overlay.classList.add('landed'); landed = true }
+      // Use the same boundary as the pointer. Never replay missed clicks in a burst.
+      const step = Math.round(angle / arc)
+      select((2*n-step)%n)
+      if (step !== boundary && progress < 1) sound.click(step)
+      boundary = step
+      if (!landed && progress===1) {
+        overlay.classList.add('landed')
+        landed = true
+        sound.finish()
+      }
       if (!fading && elapsed>=1560) { overlay.classList.add('reveal'); fading = true }
       frame = requestAnimationFrame(tick)
     }
     tick(start)
   }
-  return {spin,close,active}
+  return {spin,close,skip,active}
 }

@@ -914,7 +914,7 @@ function showParts() {
   filterParts()
 }
 $('surprise').onclick = () => {
-  if (roulette.active()) return roulette.close()
+  if (roulette.active()) return roulette.skip()
   if (isFusion(state.w) && !unlocked(state.w).ready) return card('固定を外すか、変異の種類を変えてください。')
   const seed = 100000 + Math.floor(Math.random() * 900000)
   // Keep the original draw. Only the winning recipe enters history and the worker.
