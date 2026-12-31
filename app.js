@@ -5519,10 +5519,8 @@ const details = {
 const defaults = { wings:'none', fin:'plain', limbs:'none', heads:'one' }
 const titles = {face:'頭',base:'下半身',frame:'胴体',wings:'翼',fin:'尾の先',limbs:'追加の肢',heads:'頭の数'}
 
-function pairControls({$,el,press,get,set,change,announce}) {
+function pairControls({$,el,press,get,set,change,announce,art}) {
   const pane=$('pairBuilder'),picker=$('pairPicker'),grid=$('pairGrid')
-  const art=JSON.parse(grid.dataset.art)
-  grid.removeAttribute('data-art')
   let mode='upper'
   const title=(w,key)=>key==='face'?(mode==='upper'?'上半身':w.heads==='three'?'中央の頭':'頭'):mode==='upper'?'下半身':'体'
   function swap(key,value){
@@ -5647,6 +5645,99 @@ function pairControls({$,el,press,get,set,change,announce}) {
 }
 
 Object.assign(exports, { pairControls })
+}
+__m['roulette.js'] = exports => {
+const { labelChild } = __req('fusion.js')
+const { isQuad, quadVariants } = __req('quad-layout.js')
+const { isSpecies, variations } = __req('fauna.js')
+const { HIDES } = __req('hide.js')
+const { W } = __req('words.js')
+
+function sectors(parent, result, pool, slot, art) {
+  if (pool) {
+    const showLegs = pool.every(s => s.w.face === pool[0].w.face) && pool.some(s => s.w.base !== pool[0].w.base)
+    return pool.map(s => {
+      const {face,base} = s.w
+      return {
+        image:showLegs ? art.base[base] : art.face[face],
+        tint:HIDES[s.c][0],
+        label:labelChild(parent,s,W)
+      }
+    })
+  }
+  const w = parent.w
+  if (isQuad(w) || isSpecies(w)) {
+    const traits = isQuad(w) ? quadVariants : variations(w)
+    const face = w.id==='trike' ? 'triceratops' : w.id
+    return traits.map(label => ({image:art.face[face],label,trait:true}))
+  }
+  const head = result.r.head?.kind ?? 'human'
+  const heads = Object.keys(W.heads)
+  const win = slot % heads.length, origin = heads.indexOf(head)
+  ;[heads[win],heads[origin]] = [heads[origin],heads[win]]
+  return heads.map(key => {
+    return {image:art.face[key],label:W.heads[key]+' × '+W.footKinds[result.r.feet?.kind ?? 'human']}
+  })
+}
+
+function createRoulette({$,el,art}) {
+  const overlay = $('roulette'), wheel = overlay.querySelector('.wheel')
+  const hub = overlay.querySelector('.hub'), button = $('surprise').querySelector('span')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let frame = 0
+  const active = () => !overlay.hidden
+  function close() {
+    if (!active()) return
+    cancelAnimationFrame(frame)
+    overlay.hidden = true
+    overlay.classList.remove('landed','reveal')
+    wheel.replaceChildren()
+    button.textContent = W.surprise
+  }
+  overlay.onclick = close
+  function spin(parent,result,pool,slot) {
+    if (reduce.matches) return
+    const items = sectors(parent,result,pool,slot,art)
+    const n = items.length, winner = slot % n, arc = 360 / n
+    wheel.style.setProperty('--arc',arc+'deg')
+    wheel.replaceChildren(...items.map(({image,tint,label,trait},i)=>{
+      const tile = el('div', {className:'sector'}, el('img',{src:image,alt:''}))
+      tile.style.transform = 'rotate('+i*arc+'deg)'
+      if (tint) tile.style.setProperty('--tint',tint)
+      if (trait) tile.append(el('small',{textContent:label}))
+      return tile
+    }))
+    let last = -1, landed = false, fading = false
+    function select(i) {
+      if (last === i) return
+      const item = items[i]
+      const [name,base] = item.label.split(' × ')
+      hub.querySelector('img').src = item.image
+      hub.querySelector('strong').textContent = name
+      hub.querySelector('span').textContent = base ? '× '+base : ''
+      last = i
+    }
+    button.textContent = 'スキップ'
+    overlay.hidden = false
+    const end = 720 - winner * arc
+    const start = performance.now()
+    function tick(now) {
+      const elapsed = Math.max(0,now-start)
+      if (reduce.matches || elapsed >= 1720) return close()
+      const progress = Math.min(1,elapsed / 1250)
+      const angle = end * (1 - (1-progress)**2.45)
+      wheel.style.transform = 'rotate('+angle+'deg)'
+      select((2*n-Math.round(angle/arc))%n)
+      if (!landed && progress===1) { overlay.classList.add('landed'); landed = true }
+      if (!fading && elapsed>=1560) { overlay.classList.add('reveal'); fading = true }
+      frame = requestAnimationFrame(tick)
+    }
+    tick(start)
+  }
+  return {spin,close,active}
+}
+
+Object.assign(exports, { createRoulette })
 }
 __m['OrbitControls.js'] = exports => {
 const {
@@ -6983,6 +7074,7 @@ Object.assign(exports, { OrbitControls })
 }
 
 ;(async () => {
+const { createRoulette } = __req('roulette.js')
 const { adaptable } = __req('pairing.js')
 const { pairControls } = __req('pair-controls.js')
 const { accentChoices } = __req('accents.js')
@@ -7065,7 +7157,7 @@ function keep() {
 }
 
 const snap = () => JSON.stringify(state)
-const begin = () => { before ??= snap() }
+const begin = () => { roulette.close(); before ??= snap() }
 function commit() {
   if (before && before !== snap()) { past.push(before); if (past.length > 80) past.shift(); future = []; keep() }
   before = null; buttons()
@@ -7073,6 +7165,7 @@ function commit() {
 }
 function change(f) { begin(); f(); commit(); show(); ask(false) }
 function step(from, to) {
+  roulette.close()
   if (!from.length) return
   to.push(snap()); state = JSON.parse(from.pop()); before = null; keep(); buttons(); show(); ask(false)
 }
@@ -7609,7 +7702,10 @@ const showFour = fourControls({ $,el,press,get:()=>state,change,begin,commit,ask
   select:id=>change(()=>{state=preset(id)}),pose:()=>poseEdit.check.setMode(true) })
 const editActions={$,el,press,get:()=>state,set:s=>{state=s},change,announce:msg=>card(msg,1800)}
 const showFusion=fusionControls(editActions)
-const showPair=pairControls(editActions)
+const art = JSON.parse($('pairGrid').dataset.art)
+$('pairGrid').removeAttribute('data-art')
+const showPair=pairControls({...editActions,art})
+const roulette=createRoulette({$,el,art})
 const roll = () => Math.floor(Math.random() * 2147483646)+1
 $('species').replaceChildren(...Object.keys(SPECIES).map(id => {
   const b = el('button', { type:'button', textContent:W.races[id], title:W.shapes[id], onclick:()=>change(()=>{ state=preset(id) }) })
@@ -7846,11 +7942,22 @@ function showParts() {
   filterParts()
 }
 $('surprise').onclick = () => {
+  if (roulette.active()) return roulette.close()
+  if (isFusion(state.w) && !unlocked(state.w).ready) return card('固定を外すか、変異の種類を変えてください。')
   const seed = 100000 + Math.floor(Math.random() * 900000)
-  if(isFusion(state.w)&&!unlocked(state.w).ready){card('固定を外すか、変異の種類を変えてください。');return}
-  if(isAnimal(state.w)) change(()=>{state=offspring(state,seed%9,seed)})
-  else change(() => { state.r = tidy(randomRecipe(seed)); if (state.w) { delete state.e; delete state.w } })
-  const b = $('surprise'); b.classList.remove('rolled'); void b.offsetWidth; b.classList.add('rolled') // the dice tumble again on every press
+  const pool = isFusion(state.w) ? children(state, seed) : null
+  const slot = seed % 9
+  const next = pool ? pool[slot % pool.length] : isAnimal(state.w) ? offspring(state, slot, seed) : null
+  if (pool && !next) return card('固定を外すか、変異の種類を変えてください。')
+  const parent = state
+  change(() => {
+    if (next) state = next
+    else {
+      state = { ...state, r: tidy(randomRecipe(seed)) }
+      if (state.w) { delete state.e; delete state.w }
+    }
+  })
+  roulette.spin(parent, state, pool, slot)
 }
 $('restore').onclick = () => { change(() => { state.r = {}; if (state.w) { delete state.e; delete state.w } }) }
 
@@ -8083,7 +8190,7 @@ $('copy').onclick = async () => {
 }
 
 addEventListener('hashchange', () => { const s = fromHash(); if (s && !same(s, state)) change(() => { state = s }) })
-globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !busy && !wanted && !pending && !stats.drawing && !queued, cam, orbit } // for checks
+globalThis.monster = { get state() { return state }, get result() { return lastResult }, get joints() { return poseEdit.check }, stats, pick, idle: () => !roulette.active() && !busy && !wanted && !pending && !stats.drawing && !queued, cam, orbit } // for checks
 tab('body'); buttons(); show()
 let library
 function humanLibrary(){
