@@ -244,10 +244,18 @@ export function growSkin(skin, made) {
       }
       return cuts.get(key)
     }
+    // A vertex is shared by several faces. Classify it once for this cut.
+    const beyond = new Uint8Array(n), cutHand = new Uint8Array(n)
+    for (let v = 0; v < n; v++) {
+      const j = v * 3
+      const dist = (P[j]-wrist[0])*fore[0] + (P[j+1]-wrist[1])*fore[1] + (P[j+2]-wrist[2])*fore[2]
+      if (dist + .006 > 0) { beyond[v] = 1; cutHand[v] = +ofHand(v) }
+    }
     const keep = []
     for (let i = 0; i < F.length; i += 3) {
-      const tri = [F[i], F[i + 1], F[i + 2]], out = tri.map(v => v < n && past(v) > 0)
-      if (!tri.some((v, c) => out[c] && ofHand(v))) { keep.push(...tri); continue }
+      const u = F[i], v = F[i + 1], w = F[i + 2]
+      if (!(cutHand[u] || cutHand[v] || cutHand[w])) { keep.push(u, v, w); continue }
+      const tri = [u, v, w], out = [beyond[u], beyond[v], beyond[w]]
       const poly = []
       for (let c = 0; c < 3; c++) {
         const a = tri[c], b = tri[(c + 1) % 3], A = out[c], B = out[(c + 1) % 3]
@@ -396,9 +404,18 @@ function fitWrist({ P, J, W, F, names }, s, wrist, fore, start) {
   const e1 = unit(cross(fore, [0, 0, 1])), e2 = cross(fore, e1)
   const polar = i => { const r = sub(point(i), wrist), t = dot(r, fore), side = sub(r, mul(fore, t)); return { i, t, r: len(side), a: Math.atan2(dot(side, e2), dot(side, e1)), side } }
   // the open end: edges that only one triangle of the forearm uses
-  const key = i => point(i).map(x => Math.round(x * 2e4)).join(), edges = new Map()
+  // The ring below can use only endpoints within 12 cm. Keep every edge
+  // touching that area, with a margin larger than a weld cell (0.05 mm).
+  const near = new Uint8Array(start), keys = new Array(start), edges = new Map()
+  for (let i = 0; i < start; i++) {
+    const j = i * 3
+    if (Math.abs(P[j]-wrist[0]) < .121 && Math.abs(P[j+1]-wrist[1]) < .121 && Math.abs(P[j+2]-wrist[2]) < .121) near[i] = 1
+  }
+  const key = i => keys[i] ??= point(i).map(x => Math.round(x * 2e4)).join()
   for (let f = 0; f < F.length; f += 3) for (let c = 0; c < 3; c++) {
-    const a = F[f + c], b = F[f + (c + 1) % 3], A = key(a), B = key(b); if (A === B) continue
+    const a = F[f + c], b = F[f + (c + 1) % 3]
+    if (!near[a] && !near[b]) continue
+    const A = key(a), B = key(b); if (A === B) continue
     const k = A < B ? A + B : B + A, e = edges.get(k); if (e) e.n++; else edges.set(k, { a, b, n: 1 })
   }
   const ring = []

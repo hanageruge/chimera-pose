@@ -80,3 +80,24 @@ test('burrow changes only the eight hand claws, keeping toe claws and bindings',
   }
  }
 })
+
+test('one finish at a time matches the complete coat, including after switching',async()=>{
+ const s=SPECIES.centaur
+ const full=await render(s)
+ let have=full.key
+ for(const layer of ['mane','plate','pebble','mane']){
+   const m=await run(s.r,'hide','man','pose/stand',s.e,s.w,{layer,have})
+   assert.notEqual(m.key,have)
+   have=m.key
+   assert.deepEqual(m.geo[layer],full.geo[layer])
+   assert.deepEqual(m.box,full.box)
+   for(const other of ['mane','plate','pebble'])if(layer!==other)assert.equal(m.geo[other],undefined)
+   const follow=await run(s.r,'hide','man','pose/stand',s.e,s.w,{layer,have,live:true})
+   assert.equal(follow.geo,undefined)
+   assert.deepEqual(follow.matrices,m.matrices)
+ }
+ const child=await run(s.r,'hide','man','pose/stand',s.e,s.w,{layer:'mane',thumbnail:true})
+ assert.equal(child.geo.bones,undefined)
+ assert.deepEqual(child.geo.mane,full.geo.mane)
+ assert.deepEqual(child.samples,full.samples)
+})

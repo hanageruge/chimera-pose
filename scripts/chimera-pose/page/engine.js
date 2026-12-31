@@ -54,16 +54,19 @@ function normals(P, F) {
 }
 
 /** Every `step`-th corner as posed: its place, and the lowest and highest values. */
-function posed(M, P, J, W, step, box) {
-  const n = Math.floor((P.length / 3 - 1) / step) + 1, out = new Float32Array(n * 3)
-  for (let v = 0, o = 0; v < P.length / 3; v += step, o += 3) {
+function posed(M, P, J, W, step, box, sample = step) {
+  // The skin needs an exact bounding box, but only a subset of positions
+  // for framing. A zero sample stride means bounds only.
+  const out = new Float32Array(sample ? Math.ceil(P.length / (3 * sample)) * 3 : 0)
+  for (let v = 0, o = 0; v < P.length / 3; v += step) {
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; let a = 0, b = 0, c = 0, t = 0
     for (let k = v * 4; k < v * 4 + 4; k++) {
       const w = W[k]; if (!w) continue
       const m = J[k] * 16; t += w
       a += w * (M[m] * x + M[m + 4] * y + M[m + 8] * z + M[m + 12]); b += w * (M[m + 1] * x + M[m + 5] * y + M[m + 9] * z + M[m + 13]); c += w * (M[m + 2] * x + M[m + 6] * y + M[m + 10] * z + M[m + 14])
     }
-    a /= t; b /= t; c /= t; out[o] = a; out[o + 1] = b; out[o + 2] = c
+    a /= t; b /= t; c /= t
+    if (sample && v % sample === 0) { out[o++] = a; out[o++] = b; out[o++] = c }
     if (a < box[0]) box[0] = a; if (b < box[1]) box[1] = b; if (c < box[2]) box[2] = c; if (a > box[3]) box[3] = a; if (b > box[4]) box[4] = b; if (c > box[5]) box[5] = c
   }
   return out
@@ -204,6 +207,7 @@ export function createEngine(post) {
       for (const m of made.info.pieces) if (m.kind === 'uptooth' || m.kind === 'lowtooth') for (let k = m.tri; k < m.tri + m.tris * 3; k++) F.push(B.F[k])
       geo.teeth = { P: B.P.slice(), N: geo.bones.N, J: B.J, W: B.W, F: Uint32Array.from(F) }
     }
+    let crestBase
     if (job.skin) {
       const skin = made.data.parts.find(p => p.name === 'skin')
       const [J, W] = weights(src.eased, made, body)
@@ -226,12 +230,14 @@ export function createEngine(post) {
       const N = normals(done.P, done.F)
       for (const [i, n] of fixed) N.set(n, i * 3)
       geo.skin = { P: done.P, N, J: done.J, W: done.W, F: done.F, extra: done.extra }
-      if (hide && job.w) Object.assign(geo, crest(geo.skin, body, made.info.recipe, job.w, normals))
+      // Preserve the original arrays before mythForm replaces or extends the
+      // surface. A change of finish can reuse this body and all its bindings.
+      if (hide && job.w) crestBase = { ...geo.skin }
       if (geo.teeth) showTeeth(geo.teeth.P, made.info.pieces, src.data, src.teeth, eyes[0].base / .0135)
     }
     if(job.w) mythForm(geo,body,made,job.w,parts,normals)
     return last = {
-      key, skin: job.skin, made, body, geo, eyes, headBone,
+      key, skin: job.skin, made, body, geo, crestBase, eyes, headBone,
       report: { parts, loads, status: full.status, over: full.over, neck: { lift: made.info.neck.lift, stretch: made.info.neck.stretch }, mass: shown.mass.total }
     }
   }
@@ -289,14 +295,17 @@ export function createEngine(post) {
     let samples = job.live ? new Float32Array(0) : posed(M, B.P, B.J, B.W, 7, box)
     const proxyCount=samples.length/3
     // The ghost train has no bones. Add the exposed surface to the framing probes.
-    if(!job.live && m.geo.skin && ['centaur','ghost','dwarf','titan','minotaur','zombie','alien','burrow'].includes(job.w?.id)){
-      const g=m.geo.skin, a=posed(M,g.P,g.J,g.W,6,box), b=new Float32Array(samples.length+a.length)
-      b.set(samples);b.set(a,samples.length);samples=b
+    if (!job.live && m.geo.skin) {
+      const frameSkin = ['centaur','ghost','dwarf','titan','minotaur','zombie','alien','burrow'].includes(job.w?.id)
+      const g = m.geo.skin, a = posed(M, g.P, g.J, g.W, 1, box, frameSkin ? 6 : 0)
+      if (a.length) {
+        const b = new Float32Array(samples.length + a.length)
+        b.set(samples); b.set(a, samples.length); samples = b
+      }
     }
     const n = samples.length / 3, part = new Uint8Array(n), side = new Uint8Array(n), lid = new Int16Array(n)
     for(let i=proxyCount;i<n;i++){part[i]=m.report.parts.indexOf('pelvis');lid[i]=-1}
     for (let i = 0; i < proxyCount; i++) { part[i] = B.part[i * 7]; side[i] = B.side[i * 7]; lid[i] = B.loadId[i * 7] }
-    if (m.geo.skin && !job.live) posed(M, m.geo.skin.P, m.geo.skin.J, m.geo.skin.W, 1, box) // every corner: the feet must stand on the floor
     const out = { type: 'result', id: job.id, proxyCount, matrices: M, box: job.live ? null : box, air: (job.w?.id==='ghost' ? .16 : hybrid ? 0 : job.row.air ? .15 : 0) + (edit.height?.[0] ?? 0) / 100, samples, part, side, load: lid, report: m.report, ms: performance.now() - t0 }
     if (job.drag) out.edit = edit
     if (job.joints) { // for the joint points, the sliders and the axes on the screen
@@ -308,15 +317,25 @@ export function createEngine(post) {
       out.ms = performance.now() - t0
     }
     // the geometry is sent only when it is new to the page
-    const give = job.have !== m.key + (m.skin ? '+' : '')
-    out.key = m.key + (m.skin ? '+' : '')
+    const layer = m.crestBase && ['plate','mane','pebble'].includes(job.layer) ? job.layer : ''
+    out.key = m.key + layer + (m.skin ? '+' : '')
+    const give = job.have !== out.key
     // where the eyes are now, for the finger: place, radius and the way they look
     const h = M.subarray(m.headBone * 16, m.headBone * 16 + 16)
     out.eyes = m.eyes.map(e => {
       const x = Math.sin(e.yaw ?? 0), z = Math.cos(e.yaw ?? 0), front = [e.C[0] + x * e.c, e.C[1], e.C[2] + z * e.c] // an animal eye looks to the side
       return { at: [0, 1, 2].map(d => h[d] * front[0] + h[4 + d] * front[1] + h[8 + d] * front[2] + h[12 + d]), look: [0, 1, 2].map(d => h[d] * x + h[8 + d] * z), r: Math.max(e.a, e.b) }
     })
-    if (give) out.geo = m.geo
+    if (give) {
+      out.geo = m.crestBase
+        ? { ...m.geo, ...crest(m.crestBase, m.body, m.made.info.recipe, job.w, normals, layer) }
+        : m.geo
+      if (job.thumbnail && job.look === 'hide') {
+        out.geo = { ...out.geo }
+        delete out.geo.bones
+      }
+    }
+    out.ms = performance.now() - t0
     post(out, [out.matrices.buffer, samples.buffer, part.buffer, side.buffer, lid.buffer])
   }
   return job => { queue = queue.then(() => handle(job)).catch(e => post({ type: 'error', id: job.id, sex: job.sex, message: String(e?.stack || e) })) }

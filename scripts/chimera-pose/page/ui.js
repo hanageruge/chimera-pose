@@ -48,6 +48,7 @@ function tidy(r) {
 }
 const LOOKS = ['bones', 'both', 'hide']
 const SURFACES = ['scales', 'smooth', 'fur']
+const layerOf = s => s.t === 'fur' ? 'mane' : s.t === 'smooth' ? 'pebble' : 'plate'
 const first = () => ({ r: tidy(SAMPLES[0].recipe), x: 'man', p: 'pose/stand', o: 1, s: 2, k: 'both', c: HIDE_IDS[0] })
 let state = first(), past = [], future = [], before = null, linked = true, part = null
 
@@ -166,7 +167,7 @@ const tint = x => x <= 1.15 ? BONE : x < 2 ? mix(BONE, AMBER, (x - 1.15) / .85) 
 let geo = null, report = null
 function paintBones() {
   const m = boneRig.meshes.bones
-  if (!m || !geo || !report) return
+  if (!m || !geo || !report || !boneRig.group.visible) return
   const a = m.geometry.attributes.color.array, { part: ids, loadId } = geo, chosen = part ? report.parts.indexOf(part) : -1
   const own = state.o ? report.loads.map(() => BONE) : report.loads.map(l => tint(l.load))
   const picked = own.map(c => mix(c, PICK, .7)), plain = mix(BONE, PICK, .7)
@@ -199,7 +200,7 @@ async function send() {
   const row = poses.get(state.p) ?? poses.get('pose/stand')
   const joint = poseEdit.job(floorY)
   busy.drag = joint.drag
-  engine.post({ type: 'job', id: ++jobId, sex, w: state.w, recipe: { format: FORMAT, ...state.r }, on: !!state.o, s: state.s, row, look: state.k, skin: !draft || live || state.k === 'hide', have: haveKey, live, ...joint })
+  engine.post({ type: 'job', id: ++jobId, sex, w: state.w, recipe: { format: FORMAT, ...state.r }, on: !!state.o, s: state.s, row, look: state.k, layer: layerOf(state), skin: !draft || live || state.k === 'hide', have: haveKey, live, ...joint })
 }
 function failed() { busy = null; idle(); if (!lastResult) $('loading').textContent = W.failed; else card(W.failed) }
 function idle() { clearTimeout(busyTimer); busyTimer = 0; $('busy').hidden = true }
@@ -234,7 +235,8 @@ function receive(m) {
   const view = state.p + state.x + (state.w?.id ?? ''), turn = view !== fitted && poses.get(state.p)
   fitted = view
   dress()
-  paintBones(); readout() // before the camera: what they show takes room
+  // Pose-only replies keep the same part colours and structural loads.
+  if (m.geo) { paintBones(); readout() }
   // while joints are moved the camera stays put, so that the point under the finger does not run away
   if (turn || !(live || job.drag || poseEdit.mode)) { poseEdit.unzoom(); fit(job.draft, turn ? (state.w ? angleOf(state) : turn.view ?? 0) : null) }
   poseEdit.result(m, job)
@@ -302,7 +304,7 @@ new ResizeObserver(() => {
   gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h, false); cam.aspect = w / h
   offsetView()
   if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) fit(false, null)
-  gl.render(scene, cam); poseEdit?.draw()
+  refresh()
 }).observe(stage)
 
 // ---------------------------------------------------------------- touching the figure
@@ -582,7 +584,7 @@ function nextChild(id) {
   if (busy || wanted) { requestAnimationFrame(()=>nextChild(id)); return }
   const {s} = batch.kids[i]
   engine.post({type:'job', id:'child/'+id+'/'+i, sex:s.x, recipe:{format:FORMAT,...s.r}, w:s.w,
-    on:!!s.o, s:s.s, row:poses.get(s.p), e:s.e, look:s.k, skin:true, have:''})
+    on:!!s.o, s:s.s, row:poses.get(s.p), e:s.e, look:s.k, layer:layerOf(s), thumbnail:true, skin:true, have:''})
 }
 function renderChild(m) {
   if (!batch || !brood.open || m.id!=='child/'+batch.id+'/'+batch.i) return
@@ -608,7 +610,7 @@ function thumbnail(m,s) {
     }
     if (s.k!=='bones') mesh(trial,'skin',d.skin,hidden?material.hide:material.veil)
     if (hidden) {
-      const layer = s.t==='fur' ? 'mane' : s.t==='smooth' ? 'pebble' : 'plate'
+      const layer = layerOf(s)
       for(const [key,mat] of [['shown',material.horn],['teeth',material.teeth],['lids',material.lids],[layer,material.hide]]) if(d[key]) mesh(trial,key,d[key],mat)
       material.hide.setSockets(d.eyes.P,d.skin?.P)
     }
@@ -667,11 +669,12 @@ $('surface').replaceChildren(...SURFACES.map(t => el('button', {
     begin()
     if (t === 'scales') delete state.t
     else state.t = t
-    commit(); show() // Same geometry, only the material changes.
+    commit(); show()
+    if (state.w && state.k === 'hide') ask(false, !!lastResult) // Only the surface decoration changes.
   }
 })))
 $('hides').setAttribute('aria-label', W.hideLabel)
-$('hides').replaceChildren(...HIDE_IDS.map(id => { const b = el('button', { type: 'button', className: 'swatch', ariaLabel: W.hides[id], title: W.hides[id], onclick: () => { if (state.c !== id) change(() => { state.c = id }) } }); b.style.setProperty('--c', HIDES[id][0]); return b }))
+$('hides').replaceChildren(...HIDE_IDS.map(id => { const b = el('button', { type: 'button', className: 'swatch', ariaLabel: W.hides[id], title: W.hides[id], onclick: () => { if (state.c !== id) { begin(); state.c = id; commit(); show() } } }); b.style.setProperty('--c', HIDES[id][0]); return b }))
 $('sex').replaceChildren(...['man', 'woman'].map(k => el('button', { type: 'button', textContent: W[k], onclick: () => { if (state.x !== k) change(() => { state.x = k }) } })))
 $('undo').textContent = '↶ ' + W.undo; $('redo').textContent = '↷ ' + W.redo
 $('undo').onclick = () => step(past, future); $('redo').onclick = () => step(future, past)

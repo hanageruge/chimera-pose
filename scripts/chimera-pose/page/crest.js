@@ -1,7 +1,7 @@
 // Bind a boss, a plate or a hair tuft to the exact same four bones as its root.
 // All measurements are in rest space. Joint edits only change the bone matrices.
 import { tube } from './made-parts.js'
-export function crest(s, body, recipe, w, normals) {
+export function crest(s, body, recipe, w, normals, only) {
   const {P,N,J,W} = s
   let seed = w.seed
   const rnd = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0) / 4294967296)
@@ -44,8 +44,8 @@ export function crest(s, body, recipe, w, normals) {
   function spur(i, d, length, radius, sweep) {
     const p=position(i), root=move(p,d,-radius*.57)
     const path=[root,p,move(p,d,length*.34,sweep*.15,-length*.084),move(p,d,length*.76,sweep*.68,-length*.16),move(p,d,length,sweep,-length*.32)]
-    join(plate, tube(path,t=>radius*[.83,1,.7,.32,.034][Math.round(t*4)],8,{flat:.76}),i,-.52)
-    join(pebble,tube([root,p,move(p,d,length*.21),move(p,d,length*.31)],t=>radius*[.9,1.06,.74,.12][Math.round(t*3)],9),i,-.23)
+    if (!only || only === 'plate') join(plate, tube(path,t=>radius*[.83,1,.7,.32,.034][Math.round(t*4)],8,{flat:.76}),i,-.52)
+    if (!only || only === 'pebble') join(pebble,tube([root,p,move(p,d,length*.21),move(p,d,length*.31)],t=>radius*[.9,1.06,.74,.12][Math.round(t*3)],9),i,-.23)
   }
   if (grow>.01) {
     for (const i of slots) if (i!==undefined) {
@@ -61,6 +61,11 @@ export function crest(s, body, recipe, w, normals) {
       const len = (.018+.035*rnd())*grow*k
       spur(i,dir(i),len,(.014+.013*rnd())*Math.sqrt(grow*k),len*(.1+rnd()*.4))
     }
+  }
+  // Even for fur, keep the random draws above in exactly the same order.
+  if (only && only !== 'mane') {
+    const d = only === 'plate' ? plate : pebble
+    return d.P.length ? { [only]: typed(d) } : {}
   }
   // Curved tapered locks. Spread roots by triangle area rather than vertex
   // count so the dense neck and the broad shoulder get the same coverage.
