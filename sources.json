@@ -1,0 +1,129 @@
+[
+ {
+  "what": "skin (MakeHuman)",
+  "license": "CC0-1.0"
+ },
+ {
+  "what": "bones (Blender Studio, Human Base Meshes)",
+  "license": "CC0-1.0"
+ },
+ {
+  "what": "animal skull: Papio anubis: Cranium",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/papio-anubis-cranium:916c9e0f-c129-49d2-92e0-8d6cf34146e2",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00146 m per scan unit); simplified (skull 10980, jaw 4200 triangles); 16-bit places",
+  "sha256": "7b703d6fe74c87309ecd86d7bed86c6e134e2c9003657de477a766f4911fbd75"
+ },
+ {
+  "what": "animal skull: Papio anubis: Mandible",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/papio-anubis-mandible:63b49a14-71d5-4092-abfa-37ba3dc15813",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00146 m per scan unit); simplified (skull 10980, jaw 4200 triangles); 16-bit places",
+  "sha256": "6a6868a838a5c6e83b905f8c783e19bf9429b990786cd759cfd9820583917bdb"
+ },
+ {
+  "what": "animal skull: White-tailed Deer: Skull and Mandible",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/white-tailed-deer-skull-and-mandible:fcc69841-d8be-4103-be0f-143e374c9ce6",
+  "changes": "skull and mandible placed as in the scene file, mandible closed by 9.5 degrees; surfaces that cannot be seen from outside removed; turned, pitched 30 degrees; scaled (0.0012 m per scan unit); simplified (skull 11496, jaw 4000 triangles); 16-bit places",
+  "sha256": "ffd3cb185df9d12a6e0ada282843eb1837be1694a97fb3d9067da9a4c5813fb2"
+ },
+ {
+  "what": "animal skull: White-tailed Deer: Skull and Mandible",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/white-tailed-deer-skull-and-mandible:fcc69841-d8be-4103-be0f-143e374c9ce6",
+  "changes": "skull and mandible placed as in the scene file, mandible closed by 9.5 degrees; surfaces that cannot be seen from outside removed; turned, pitched 30 degrees; scaled (0.0012 m per scan unit); simplified (skull 11496, jaw 4000 triangles); 16-bit places",
+  "sha256": "74fc21aa139559c042eef731fa0865d488b5658c792719be5d657daa0f566b8f"
+ },
+ {
+  "what": "animal skull: Gorilla gorilla gorilla: Cranium",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/gorilla-gorilla-gorilla-cranium:9d8f7fb5-d119-4216-bdfb-b464ada07314",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00118 m per scan unit); simplified (skull 10965, jaw 4199 triangles); 16-bit places",
+  "sha256": "e547501e417845d0fbadc00130a54358fc2fd62a1a81fc564d302b4278ab1e34"
+ },
+ {
+  "what": "animal skull: Gorilla gorilla gorilla: Mandible",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/gorilla-gorilla-gorilla-mandible:a1d56668-6708-4b42-85ef-65af4797f2c6",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00118 m per scan unit); simplified (skull 10965, jaw 4199 triangles); 16-bit places",
+  "sha256": "de8d3126081c844268707a5b5e7899bc67dff7c953c1d055b0c64befb1778597"
+ },
+ {
+  "what": "animal skull: Mammuthus primigenius (Blumbach)",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/mammuthus-primigenius-blumbach:341c96cd-f967-4540-8ed1-d3fc56d31f12",
+  "changes": "skull with tusks and lower jaw cut out of the whole skeleton; ragged rims evened out and small holes closed; lower jaw thickened; surfaces that cannot be seen from outside removed; turned, pitched -4 degrees; scaled (0.00027 m per scan unit); simplified (skull 11990, jaw 2200 triangles); 16-bit places",
+  "sha256": "95363e8c70b19eb9b3e9be2b80a35b12b2b2f616f768295f17c1280b80e2464b"
+ },
+ {
+  "what": "animal skull: Mandrillus sphinx: Cranium",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/mandrillus-sphinx-cranium:83efaccc-2462-4306-a52c-14d2115976db",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 22 degrees; scaled (0.00138 m per scan unit); simplified (skull 10979, jaw 4185 triangles); 16-bit places",
+  "sha256": "2a87b5584361a0cdca84e3c65cedfbb8196ce18222c2a35eba560ec6bfbf20a1"
+ },
+ {
+  "what": "animal skull: Mandrillus sphinx: Mandible",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/mandrillus-sphinx-mandible:b3025963-15a0-424d-a9b8-d484a50ae92b",
+  "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 22 degrees; scaled (0.00138 m per scan unit); simplified (skull 10979, jaw 4185 triangles); 16-bit places",
+  "sha256": "4fbaf2e0a48fccf055a1375f7aab821ed11979859468fdb41416894ae8a7b7a4"
+ },
+ {
+  "what": "animal skull: Triceratops horridus Marsh, 1889",
+  "license": "CC0-1.0",
+  "from": "https://3d.si.edu/object/3d/triceratops-horridus-marsh-1889:d8c623be-4ebc-11ea-b77f-2e728ce88125",
+  "changes": "skull and lower jaw cut out of the whole skeleton, lower jaw closed by 9 degrees, neck bones under the frill removed, mirror plane set upright; ragged rims evened out and small holes closed; surfaces that cannot be seen from outside removed; turned, pitched 28 degrees; scaled (0.235 m per scan unit); simplified (skull 11919, jaw 2600 triangles); 16-bit places",
+  "sha256": "504bae8233f46f09de2abda5a5560401a8f35ba3858b91e1ac4d56d269ed89f9"
+ },
+ {
+  "what": "hides of the animal heads (made from the skulls above; ears, nose, lips and trunk are our estimate)",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "quadruped rig, procedural bodies, six poses and rock, crystal and root growths",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "poses (1972)",
+  "license": "CC0-1.0",
+  "provenance": {
+   "CC0-1.0": 477,
+   "自作（JINTAI 3D）": 1464,
+   "own work": 31
+  }
+ },
+ {
+  "what": "Bird, cobra and shark skeletal layouts, surfaces, attachment frames and editable poses. Independently generated, no third-party creature meshes or motion clips.",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "Modular chimeras: original armoured humanoid, shared waist ring, articulated tails, head branches and wings. Original poses and presets.",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "Full-body creature finishes, generated relief, plumage, material samples and hybrid images. Drawn by this project from the rest mesh, without downloaded textures.",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "Four-legged skeletons, beast, horned dinosaur body and poses. Dinosaur head derived from the Triceratops skull and mandible listed above.",
+  "license": "CC0-1.0",
+  "provenance": "own work"
+ },
+ {
+  "what": "Original Chimera Pose code, rigs, models, materials, poses, images, design and documentation. The separate trailer and soundtrack are excluded.",
+  "license": "CC0-1.0",
+  "file": "LICENSE.txt"
+ },
+ {
+  "what": "three.js 0.159 and OrbitControls",
+  "license": "MIT",
+  "file": "vendor/three-LICENSE.txt"
+ }
+]
