@@ -89,7 +89,7 @@ function skeleton({ points, dino, chains=quadChains, moves:defs }, e) {
       if (!nodes[id]) {
         const bind = new V(...points[id]), moves = defs ? defs[id].map(motion) : controls(id, dino)
         const delta = parent ? bind.clone().sub(parent.bind) : new V()
-        const roll = /^(knee|elbow|ankle|wrist)/.test(id) ? Math.min(.013, delta.length() * .032) : 0
+        const roll = /^(knee|elbow|ankle|wrist|auxBend|auxTip)/.test(id) ? Math.min(.013, delta.length() * .032) : 0
         const node = nodes[id] = {
           id, parent, bind, delta, moves, shift, roll, q: new Q(), at: new V(),
           axes: moves.map(() => new V()), a: moves.map((_, i) => e[id]?.[i] ?? 0)

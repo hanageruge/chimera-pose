@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { SPECIES, readWild } from '../out/page/lineage.js'
-import { breeds, presetFusion, signature } from '../out/page/fusion.js'
+import { breeds, presetFusion, signature, coreCount } from '../out/page/fusion.js'
 import { animals } from '../out/page/fauna.js'
 import { QUADS } from '../out/page/quad-layout.js'
 import { W } from '../page/words.js'
@@ -38,7 +38,7 @@ for (const file of ['index.html', 'en.html']) test('LP links to editable presets
 // alternatives, and send the recipe through the same normalizer as the editor.
 for (const file of ['index.html','en.html']) test('LP keeps six chimeras, six part swaps and four whole-body finishes editable — '+file,()=>{
   const html=readFileSync(new URL('../out/site/lp/'+file,import.meta.url),'utf8')
-  assert.match(html,/2,592/)
+  assert.ok(html.includes(coreCount.toLocaleString('en-US')))
   const recipe=value=>{
     assert.ok(value.length<=6000)
     const state=JSON.parse(Buffer.from(value,'base64url'))

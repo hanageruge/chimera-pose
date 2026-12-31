@@ -1,5 +1,7 @@
 import { quadKit } from './quad-kit.js'
-import { quadHead } from './quad-head.js'
+import { insert, quadHead, sockets } from './quad-head.js'
+import { animalHead, placedHorns } from './animal.js'
+import { headSurface, unpackHide } from './animal-hide.js'
 import { face as eagle, feather } from './bird-mesh.js'
 import { crown as cobra } from './snake-mesh.js'
 import { jaws } from './fish-mesh.js'
@@ -48,36 +50,84 @@ function dragon(kit,at,h){
   }
 }
 
+// Use the same CC0 bones, socket coordinates, cheek weights and exposed
+// teeth as the humanoid editor. The bull is its broad-muzzled deer morph.
+function mammalHead(kit,animals,face,size,hinge,seed){
+  const bull=face==='bull',stag=face==='deer',kind=bull?'deer':face
+  const id=bull?'minotaur':undefined
+  const recipe={
+    head:{kind,size,...(bull?{wide:1.38,deep:.78,tall:1.12}:{wide:1,deep:1,tall:1})},
+    jaw:{size:1,wide:1,long:1,open:0},
+    horns:bull?{kind:'straight',size:1.05,spread:1.08}:{kind:'antlers',size:.78,spread:.97}
+  }
+  const animal=animalHead({animals},recipe,[0,0,0],id)
+  const {eyes,skull,jaw,map,jawMap}=animal,hide=animals[kind].hide
+  const pair=sockets(kit,eyes.at,eyes.r,eyes.yaw,bull?.82:.93)
+  const surface=headSurface(hide,animal,pair,stag?(seed||1):0,id)
+  insert(kit.bones,skull,'head',null,map)
+  insert(kit.bones,jaw,'jaw',null,jawMap)
+  insert(kit.skin,surface,i=>{
+    const w=surface.jawShare(i)
+    return w<=0?'head':w>=1?'jaw':bind('head','jaw',w)
+  },i=>surface.extra.subarray(3*i,3*i+3))
+  if(surface.crowns){
+    for(const tooth of surface.crowns)insert(kit.teeth,tooth,tooth.jaw?'jaw':'head')
+  }else{
+    const {show}=unpackHide(hide)
+    // The tusks and trunk belong to the upper skull even at full gape.
+    insert(kit.teeth,skull,'head',null,map,show.skull)
+    insert(kit.teeth,jaw,'jaw',null,jawMap,show.jaw)
+  }
+  if(bull||stag)for(const beam of placedHorns(recipe,animal.horn,0,id)){
+    insert(kit.bones,beam,'head')
+    insert(kit.shown,beam,'head',i=>{
+      const y=(beam.P[3*i+1]-animal.horn[1])/size
+      return [.79-.62*Math.max(0,Math.min(1,y/(bull?.165:.27)))]
+    })
+  }
+  // Use the actual condyle (distinct from the deer's shape pivot).
+  return hinge.map((v,i)=>v-animal.axis[i])
+}
+
 // Transform the part and remap its two bone indices. Only the source pivot
 // changes. Its mouth, teeth and eyes retain their precise original binds.
-export function fitHead(l,kit,{s,face,size:h,h:head,j:jaw,origin,yaw}){
+export function fitHead(l,kit,{s,face,size:h,h:head,j:jaw,origin,yaw,mammal,hinge,radius:R},animals){
   const q=quadKit({ids:['head','jaw'],preview:l.preview})
   const cos=Math.cos(yaw),sin=Math.sin(yaw)
   const rotate=([x,y,z])=>[x*cos+z*sin,y,z*cos-x*sin],at=(x,y,z)=>[x*h,y*h,z*h]
-  const ref={points:{head:[0,0,0]},headScale:h,hornScale:1,beak:1.09,layer:l.layer,w:{headScale:h,fang:1}}
+  const ref={points:{head:[0,0,0],jaw:hinge},headScale:h,hornScale:1,beak:1.09,layer:l.layer,w:{headScale:h,fang:1}}
   if(face==='human'){
     ref.w.enamel=l.w.enamel
     portraitHead(ref,q)
   }
   if(face==='bird')eagle(ref,q)
   if(face==='wolf')quadHead(ref,q)
+  if(face==='triceratops')quadHead({...ref,dino:true},q,animals)
   if(face==='snake'||face==='wyrm')cobra(ref,q)
   if(face==='wyrm')dragon(q,at,h)
   if(face==='fish')shark(q,at,h)
+  const offset=mammal?mammalHead(q,animals,face,h,hinge,l.seed):null
+  const anchor=offset?add(origin,...rotate(offset)):origin
   for(const k of ['skin','paint','shown','bones','teeth','eyes']){
     const m=q[k],dest=kit[k],start=dest.P.length/3,n=m.P.length/3
     const size=m.extra.length/n
     for(let i=0;i<n;i++){
       const names={}
       for(let j=i*4;j<i*4+4;j++)if(m.W[j])names[m.J[j]?jaw:head]=m.W[j]
-      dest.vertex(add(origin,...rotate(m.P.slice(i*3,i*3+3))),names,m.extra.slice(size*i,size*i+size))
+      dest.vertex(add(anchor,...rotate(m.P.slice(i*3,i*3+3))),names,m.extra.slice(size*i,size*i+size))
     }
     for(const i of m.F)dest.F.push(start+i)
   }
-  for(const eye of q.eyeList)kit.eyeList.push({at:add(origin,...rotate(eye.at)),look:rotate(eye.look),r:eye.r,joint:head})
+  for(const eye of q.eyeList)kit.eyeList.push({at:add(anchor,...rotate(eye.at)),look:rotate(eye.look),r:eye.r,joint:head})
   if(!s)kit.primaryEyeVertices=kit.eyes.P.length/3
   const n=s?'nape'+s:'neck', neck=l.points[n],human=l.w.frame==='human'
-  const R=({bird:.115,fish:.281,wolf:.129,wyrm:.118,snake:.117,human:.064})[face]*h
+  if(mammal){
+    // Bridge the rounded occiput to both the branching and upright
+    // collars. The yaw transform keeps this overlap on the skull.
+    const cap=add(origin,...rotate([0,.09*R,.26*R]))
+    kit.skin.ball(cap,[.92*R,.85*R,.87*R],head,[.28,0,-.18],15,10)
+    kit.bones.ball(cap,[.34*R,.38*R,.39*R],head)
+  }
   if(s){
     // The outer heads branch from the upper chest. A curved cervical
     // column fills the whole distance, including under the jaw.
@@ -86,7 +136,8 @@ export function fitHead(l,kit,{s,face,size:h,h:head,j:jaw,origin,yaw}){
       return add(mix(neck,origin,t),Math.sign(neck[0])*.17*R*arch,(human?.023:.057)*arch,-.25*R*arch)
     })]
     const weight=i=>i===0?'chest':i===1?bind('chest',n,.51):i<5?n:bind(n,head,i===5?.28:.85)
-    kit.skin.tube(path.map((p,i)=>[...p,R*[.73,1.25,1.06,.9,.82,.85,.88][i]]),weight,[.62,0,-.08],18)
+    const width=mammal?[.79,1.28,1.05,.84,.78,.89,.64]:[.73,1.25,1.06,.9,.82,.85,.88]
+    kit.skin.tube(path.map((p,i)=>[...p,R*width[i]]),weight,[.62,0,-.08],18)
     kit.bones.tube(path.map(p=>[...p,R*.23]),weight,null,8)
     for(let i=1;i<6;i++)kit.bones.ball(path[i],[.38,.29,.28].map(v=>v*R),weight(i))
   } else if(face==='human'){
@@ -99,6 +150,13 @@ export function fitHead(l,kit,{s,face,size:h,h:head,j:jaw,origin,yaw}){
     // nape overlaps both the collar and the cranium during extension.
     const root=.066*l.w.girth
     const path=[0,.22,.45,.67,.86,1].map((f,i)=>{
+      // A concave throat and round nape continue under the skull. Keep
+      // the end ring well inside the occiput even for a small primate.
+      if(mammal){
+        const v=[root,.99*root,.57*root+.25*R,.19*root+.61*R,.84*R,.58*R][i]
+        const z=R*(.18*f**5-.27*Math.sin(Math.PI*f))
+        return [...add(mix(neck,origin,f),0,0,z),v,v*1.11]
+      }
       const v=[root,.93*root,.68*root+.23*R,.29*root+.61*R,.92*R,.96*R][i]
       return [...add(mix(neck,origin,f),0,0,-.13*R*Math.sin(Math.PI*f)),v,v*1.09]
     })

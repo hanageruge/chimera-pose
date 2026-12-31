@@ -150,10 +150,12 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     const group = id => {
       if(species()) {
         if(species()==='fusion'){
+          if(/^spine3[0-5]$/.test(id))return '追加の背骨'
           if(/^spine/.test(id))return state().w.base==='fish'?'魚の胴':+id.slice(5)<5?'蛇の胴':'とぐろと尾'
           if(/^(nape|skull|bite)/.test(id))return '追加の頭'
           if(/^aux/.test(id))return '追加の肢'
-          if(/^(shoulder|elbow|wrist|fingers)/.test(id))return (id.endsWith('L')?'左':'右')+(state().w.frame==='human'?'の腕':'の前脚')
+          if(state().w.base==='horse'&&/^(hip|knee|ankle|toes)/.test(id))return '馬の'+(id.endsWith('~1')?'前脚':'後脚')
+          if(/^(shoulder|elbow|wrist|fingers)/.test(id))return (id.endsWith('L')?'左':'右')+(state().w.frame==='human'?'の腕':state().w.fore==='feathers'?'の前翼':'の前脚')
         }
         if(/^spine/.test(id))return +id.slice(5)<10?'首と胴':+id.slice(5)<30?'とぐろ':'尾'
         if(/^(wing|pec|vent|hip|knee|ankle|toes|talon)/.test(id))return (id.endsWith('L')?'左':'右')+(/wing/.test(id)?'の翼':/^(pec|vent)/.test(id)?'のひれ':'の脚')

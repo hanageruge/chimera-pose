@@ -2,7 +2,7 @@
 // `edit` = { <id>: [numbers] }, only what was changed. Angles in degrees, signed per side, so that the same numbers on
 // the other side give the mirrored movement. `~1`, `~2` = the second and third arm pair, `free1` = that pair on its own.
 
-const SIDED = /^(girdle|shoulder|elbow|forearm|wrist|grip|fingers|hip|knee|ankle|toes|wing|wingElbow|wingWrist|wingTip|talon|pecFin|pecTip|ventFin|nape|skull|bite|auxRoot|auxBend|auxTip)([LR])(~[12])?$/
+const SIDED = /^(girdle|shoulder|elbow|forearm|wrist|grip|fingers|hip|knee|ankle|toes|wing|wingElbow|wingWrist|wingTip|talon|pecFin|pecTip|ventFin|nape|skull|bite|aux(?:Root|Bend|Tip)2?)([LR])(~[12])?$/
 const MID = /^(head|neck|chest|loin|body|height|root|jaw|eyes|tail[0-2]|dorsal|dorsalTip|caudal|spine(?:[0-9]|[12][0-9]|3[0-6])|free[12]|mirror)$/
 // which numbers of a middle joint change sign in a mirror
 const FLIP = { head: [1, 2], neck: [1, 2], chest: [1, 2], loin: [1, 2], body: [1, 2], root: [0], eyes: [1], tail0: [1], tail1: [1], tail2: [1] }

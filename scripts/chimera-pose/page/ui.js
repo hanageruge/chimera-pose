@@ -1,3 +1,6 @@
+import { adaptable } from './pairing.js'
+import { pairControls } from './pair-controls.js'
+import { accentChoices } from './accents.js'
 import { fusionControls } from './fusion-controls.js'
 import { isFusion, presetFusion, slots, sharkWalker, mixSource, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
 import { animals, isAnimal, isSpecies, variations } from './fauna.js'
@@ -108,19 +111,19 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 80), sun 
 sun.position.set(-1, 4, 3); back.position.set(2.5, 2.2, -3)
 scene.add(new T.HemisphereLight(0xe5e9ff, 0x483947, 1.44), sun, back)
 const floor = new T.Mesh(new T.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x262a34, transparent: true, opacity: .8 }))
-// Four fading contact patches, all in the existing floor draw call. They
+// Up to six fading contact patches, all in the existing floor draw call. They
 // disappear with the floor in transparent, depth and line-art exports.
 const plainFloor=floor.material
-const pads=Array.from({length:4},()=>new T.Vector4())
+const pads=Array.from({length:6},()=>new T.Vector4())
 const animalFloor=new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{pads:{value:pads}},
   vertexShader:`varying vec2 ground; varying vec2 disc;
     void main(){vec4 world=modelMatrix*vec4(position,1.);ground=world.xz;disc=position.xz;
       gl_Position=projectionMatrix*viewMatrix*world;}`,
-  fragmentShader:`uniform vec4 pads[4]; varying vec2 ground; varying vec2 disc;
+  fragmentShader:`uniform vec4 pads[6]; varying vec2 ground; varying vec2 disc;
     void main(){
       float shade=.0;
-      for(int i=0;i<4;i++){
+      for(int i=0;i<6;i++){
         vec2 v=(ground-pads[i].xy)/pads[i].w;
         shade+=exp(-dot(v,v)*1.65)*pads[i].z;
       }
@@ -253,10 +256,12 @@ function ask(draft, live = false) { // live: only the pose changes while a finge
   wanted = { draft, live, at: wanted?.at ?? performance.now() } // the oldest change not yet in the picture
   send()
 }
-// The wolf is generated entirely in code. The trike needs the skull data,
-// but neither animal uses human meshes or their precomputed skin weights.
-const requiredData=()=>isSpecies(state.w)||state.w?.id==='wolf' ? null : state.w?.id==='trike' ? 'animals' : state.x
+// Both side heads can be the first imported skull on an otherwise procedural animal.
+const usesSkull=w=>w?.id==='trike'||isFusion(w)&&[w.face,w.leftFace,w.rightFace].some(f=>
+  ['deer','bull','mandrill','baboon','gorilla','mammoth','triceratops'].includes(f))
+const requiredData=()=>usesSkull(state.w)?'animals':isAnimal(state.w)?null:state.x
 async function loadData(key) {
+  if(key!=='animals'&&loaded.animals)await loaded.animals
   const [gz,animals] = await Promise.all([
     key==='animals' ? null : host.data(key),
     loaded.animals ? null : host.data('animals')
@@ -320,8 +325,8 @@ function receive(m) {
   setMatrices(boneRig, m.matrices, lift); setMatrices(eyeRig, m.matrices, lift)
   eyesNow = m.eyes
   floor.visible=state.w?.base!=='fish' && state.w?.base!=='snake' && !longCoil(state) && state.w?.id!=='fish' && !(state.w?.id==='bird' && m.air>0)
-  floor.material=m.pads?animalFloor:plainFloor
-  if(m.pads) {
+  floor.material=m.pads?.length?animalFloor:plainFloor
+  if(m.pads?.length) {
     let x=0,z=0
     for(const pad of pads)pad.set(0,0,0,1)
     m.pads.forEach(([px,py,pz],i)=>{
@@ -334,7 +339,7 @@ function receive(m) {
     floor.scale.setScalar(radius+((state.w?.id==='trike'||state.w?.frame==='trike')?.43:.32))
   }
   if (m.key.endsWith('+')) setMatrices(skinRig, m.matrices, lift) // a quick draft leaves the skin as it was until the finger lifts
-  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base,state.w.face,state.w.wings,state.w.fin].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && (isAnimal(state.w) || poses.get(state.p))
+  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base,state.w.face,state.w.wings,state.w.fin,state.w.fore,state.w.limbs].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && (isAnimal(state.w) || poses.get(state.p))
   fitted = view
   dress()
   // Pose-only replies keep the same part colours and structural loads.
@@ -377,7 +382,7 @@ function place(dir) {
 }
 // In the extended poses the tail runs directly away from the front camera.
 const longCoil = s => s.w?.id==='snake' && s.e?.spine11 && s.e?.spine23 && s.e?.spine34
-const angleOf = s => isFusion(s.w)?(s.w.heads==='three'?(s.w.frame!=='human'&&['snake','fish'].includes(s.w.base)?-31:-19):s.w.frame==='human'?s.w.base==='fish'?-57:s.w.face==='fish'?-39:-24:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
+const angleOf = s => isFusion(s.w)?(s.w.base==='horse'?(s.w.wings==='none'?-54:-39):s.w.heads==='three'?(s.w.frame!=='human'&&['snake','fish'].includes(s.w.base)?-31:-19):s.w.frame==='human'?s.w.base==='fish'?-57:s.w.face==='fish'?-39:-24:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
 function fit(draft, view) {
@@ -387,7 +392,7 @@ function fit(draft, view) {
   const to = place(dir)
   const fixed = $('fixedScale').checked && isSized()
   const origin = lastResult.box
-  if (!lastResult.pads) floor.position.set(0,-.002,state.w?.id==='centaur' ? (origin[2]+origin[5])*.5 : 0)
+  if (!lastResult.pads?.length) floor.position.set(0,-.002,state.w?.id==='centaur' ? (origin[2]+origin[5])*.5 : 0)
   if (fixed) {
     const {top,bottom} = space(), h=stage.clientHeight, unit=scaleOf(state.w)
     const tan=Math.tan(cam.fov*Math.PI/360)
@@ -398,7 +403,7 @@ function fit(draft, view) {
   // while a slider moves the camera only steps back, so that the change itself is what is seen
   if (draft && view === null && to.position.distanceTo(to.at) <= cam.position.distanceTo(orbit.target) * 1.02) return refresh()
   cam.position.copy(to.position); orbit.target.copy(to.at); orbit.update()
-  const reach = to.position.distanceTo(to.at); if(!lastResult.pads)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
+  const reach = to.position.distanceTo(to.at); if(!lastResult.pads?.length)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
   refresh()
 }
 let stageWidth=0, stageHeight=0, stageRatio=0
@@ -655,7 +660,9 @@ const preset = id => {
 }
 const showFour = fourControls({ $,el,press,get:()=>state,change,begin,commit,ask,show,
   select:id=>change(()=>{state=preset(id)}),pose:()=>poseEdit.check.setMode(true) })
-const showFusion = fusionControls({$,el,press,get:()=>state,set:s=>{state=s},change,announce:msg=>card(msg)})
+const editActions={$,el,press,get:()=>state,set:s=>{state=s},change,announce:msg=>card(msg,1800)}
+const showFusion=fusionControls(editActions)
+const showPair=pairControls(editActions)
 const roll = () => Math.floor(Math.random() * 2147483646)+1
 $('species').replaceChildren(...Object.keys(SPECIES).map(id => {
   const b = el('button', { type:'button', textContent:W.races[id], title:W.shapes[id], onclick:()=>change(()=>{ state=preset(id) }) })
@@ -729,14 +736,15 @@ function releasePreview(){
   batch?.rt?.dispose()
   if(batch){batch.rt=null;batch.rgba=null}
 }
-function newBatch(mix=false) {
+function newBatch(mode='mutate') {
   releasePreview()
   if (!lastResult) return
   const nonce = roll(), id = ++serial
-  const parent=mix?mixSource(state):state
-  const pool=isFusion(parent.w)?children(parent,nonce):null
-  if(pool&&!pool.length){card('固定を外すか、変異の種類を変えてください。');return}
-  const labels = pool?pool.map(s=>labelChild(parent,s,W)):[...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
+  const parent=mode==='mix'?mixSource(state):mode==='accents'?adaptable(state):state
+  const ideas=mode==='accents'?accentChoices(parent,nonce):null
+  const pool=ideas?ideas.map(x=>x.s):isFusion(parent.w)?children(parent,nonce):null
+  if(pool&&!pool.length){card(ideas?'「部位」で固定を解除すると追加案が出ます。':'固定を外すか、変異の種類を変えてください。');return}
+  const labels = ideas?ideas.map(x=>x.label):pool?pool.map(s=>labelChild(parent,s,W)):[...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
   if(!pool&&hybrid(state.w)) [labels[6],labels[8]]=state.w.id==='centaur'?W.horseTraits:W.mistTraits
   const kids = labels.map((trait, slot) => {
     const s = pool?pool[slot]:offspring(state,slot,nonce)
@@ -755,9 +763,10 @@ function newBatch(mix=false) {
     return {s,b,img}
   })
   clearReview()
-  batch = {id, kids, i:0, parent:snap(), mix}
-  $('shuffle').textContent=mix?'もう一度混ぜる':'別の候補を見る'
-  $('breedTitle').textContent=mix?'混ぜた個体を選ぶ':W.chooseChild
+  batch = {id, kids, i:0, parent:snap(), mode}
+  $('shuffle').textContent=mode==='mix'?'もう一度混ぜる':ideas?'別の追加案':'別の候補を見る'
+  $('breedTitle').textContent=ideas?slots.face.choices[parent.w.face]+' × '+slots.base.choices[parent.w.base]:mode==='mix'?'混ぜた個体を選ぶ':W.chooseChild
+  $('offspring').classList.toggle('few',kids.length<4)
   $('offspring').replaceChildren(...kids.map(k=>k.b))
   $('shuffle').disabled = true
   if (!brood.open) brood.showModal()
@@ -771,6 +780,14 @@ function nextChild(id) {
   if (i===batch.kids.length) { releasePreview(); $('shuffle').disabled = false; return }
   if (busy || wanted) { requestAnimationFrame(()=>nextChild(id)); return }
   const {s} = batch.kids[i]
+  if(usesSkull(s.w)&&loaded.animals!==true){
+    loaded.animals??=loadData('animals')
+    loaded.animals.then(()=>nextChild(id),e=>{
+      delete loaded.animals
+      renderChild({id:'child/'+id+'/'+i,type:'error',message:e.message})
+    })
+    return
+  }
   engine.post({type:'job', id:'child/'+id+'/'+i, sex:s.x, recipe:{format:FORMAT,...s.r}, w:s.w,
     on:!!s.o, s:s.s, row:poses.get(s.p), e:s.e, look:s.k, layer:layerOf(s), thumbnail:true, preview:smallDevice(), skin:true, have:''})
 }
@@ -834,7 +851,8 @@ function thumbnail(m,s,out) {
     if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,eyeRig.meshes.eyes.geometry.userData.primaryCount),skinRig.meshes.skin?.geometry.attributes.position.array)
   }
 }
-$('mixAll').onclick=$('mixPinned').onclick=()=>newBatch(true)
+$('mixAll').onclick=$('mixPinned').onclick=()=>newBatch('mix')
+$('accentIdeas').onclick=()=>newBatch('accents')
 $('reviewMix').onclick=()=>{
   if(!review||review.recipe!==snap()||brood.open)return
   // Job IDs keep in-flight renders of a previously closed dialog out.
@@ -845,7 +863,7 @@ $('reviewMix').onclick=()=>{
   nextChild(batch.id)
 }
 $('mutate').onclick=()=>newBatch()
-$('shuffle').onclick=()=>newBatch(batch?.mix)
+$('shuffle').onclick=()=>newBatch(batch?.mode)
 $('return').onclick = () => { releasePreview(); batch=null; brood.close() }
 brood.onclose = () => {
   if(!brood.open){
@@ -931,7 +949,7 @@ for(const key of ['undo','redo']){
 $('undo').onclick = () => step(past, future); $('redo').onclick = () => step(future, past)
 $('whole').onclick = () => { poseEdit.unzoom(); fit(false, state.w ? angleOf(state) : poses.get(state.p)?.view ?? 0) }
 addEventListener('keydown', e => {
-  if ($('breed').open || $('shot').open) return
+  if ($('breed').open || $('shot').open || $('pairPicker').open) return
   if (e.key === 'Escape' && aside.hidden) { expand(false);return }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/search|text/.test(e.target.type)) { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future) }
 })
@@ -948,6 +966,7 @@ function show() {
   showLineage()
   showFour()
   showFusion(W)
+  showPair()
   poseEdit?.show()
   for (const u of knobs) u()
   for (const u of picks) u()

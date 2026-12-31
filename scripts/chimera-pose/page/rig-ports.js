@@ -3,7 +3,7 @@
 // orientation, articulated descendants and their weights. No skin welding here.
 import { Vector3, Matrix4, Quaternion } from 'three'
 const vec=p=>new Vector3(...p)
-const side=id=>id.endsWith('L')?'L':id.endsWith('R')?'R':''
+const side=id=>/([LR])(?:~[12])?$/.exec(id)?.[1]??''
 function ensure(ok,id){if(!ok)throw Error('Invalid attachment graph: '+id)}
 export function describeRig(plan) {
   const {points,chains,mounts}=plan, parent=new Map(), ports={}

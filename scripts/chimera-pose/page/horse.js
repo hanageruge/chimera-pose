@@ -155,9 +155,9 @@ function leg(side, rear, stride, length) {
   return {rows, lift, side, rear, toe:origin + s*.21}
 }
 
-function shape(m, length, join, rim, legs) {
-  const step = 1/84, nx = 55, ny = Math.ceil((1+rim+.12)/step) + 2
-  const lo = [-27*step, 0, -1.33*length-.28], nz = Math.ceil((.41-lo[2])/step)+1
+function shape(m, length, join, rim, legs, preview) {
+  const step = preview ? 1/54 : 1/84, nx = preview ? 37 : 55, ny = Math.ceil((1+rim+.12)/step) + 2
+  const lo = [-((nx-1)/2)*step, 0, -1.33*length-.28], nz = Math.ceil((.41-lo[2])/step)+1
   const field = new Float32Array(nx*ny*nz).fill(.12)
   const dz = Math.min(1,length)
   const smooth = (a,b,r) => { const d = Math.max(0,r-Math.abs(a-b)); return Math.min(a,b) - d*d/(4*r) }
@@ -305,16 +305,25 @@ function tail(skin,bones,length,phase){
   }
 }
 
-export function horse({x,y,z,height,width,length=1,phase=0,root,normals}) {
+// Raw surfaces also serve the independently articulated fusion rig.
+export function horseShape({height,width,length=1,phase=0,preview=false}) {
   const skin=mesh(),bones=mesh(),legs=[]
   const join=clamp(width/height,.24,.48), rim=clamp(.11/height,.097,.202)
   phase=clamp(phase,-1,1)
   length=clamp(length,.65,1.65)
   for (const rear of [false,true]) for(const side of [-1,1]) legs.push(leg(side,rear,phase,length))
-  shape(skin,length,join,rim,legs)
+  shape(skin,length,join,rim,legs,preview)
   frame(bones,length)
+  const frameEnd=bones.P.length
   for(const item of legs) {hoof(skin,item);limb(bones,item)}
+  skin.tailStart=skin.P.length
+  bones.tailStart=bones.P.length
   tail(skin,bones,length,phase)
+  return {skin,bones,frameEnd}
+}
+
+export function horse({x,y,z,height,width,length=1,phase=0,root,normals}) {
+  const {skin,bones}=horseShape({height,width,length,phase})
   function finish(m){
     const P=Float32Array.from(m.P),F=Uint32Array.from(m.F)
     const count=P.length/3,J=new Uint16Array(count*4),W=new Uint8Array(count*4)

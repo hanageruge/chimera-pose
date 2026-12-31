@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { presetFusion, exchange, signature, options, stations } from '../out/page/fusion.js'
+import { presetFusion, exchange, signature, options, stations, coreCount } from '../out/page/fusion.js'
 import { mirrorEdit } from '../out/page/pose-format.js'
 import { run } from './lineage-engine.mjs'
 
@@ -196,5 +196,5 @@ if(process.env.CHIMERA_ALL_MESHES==='1')test('fusion geometry · every compatibl
     }catch(error){throw new Error(id,{cause:error})}
   }
   await visit(presetFusion('griffin').w)
-  assert.equal(all.size,2592)
+  assert.equal(all.size,coreCount)
 })

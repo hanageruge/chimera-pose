@@ -1,10 +1,45 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { breeds, children, exchange, locks, mutationModes, presetFusion, readFusion, retainPose, signature, stations, unlocked, usableKnobs } from '../out/page/fusion.js'
+import { breeds, children, exchange, locks, mutationModes, presetFusion, readFusion, retainPose, signature, stations, unlocked, usableKnobs, valueAt } from '../out/page/fusion.js'
 import { readWild, offspring } from '../out/page/lineage.js'
 const slots=Object.keys(stations)
 const pins=Object.keys(locks)
 const looks=s=>JSON.stringify([signature(s.w),...usableKnobs(s.w).map(k=>s.w[k]),s.c,s.w.nature??s.t])
+
+test('animal heads can be exchanged, saved and pinned on all three necks',()=>{
+  const faces={human:'人',deer:'シカ',mandrill:'マンドリル',baboon:'ヒヒ',gorilla:'ゴリラ',mammoth:'マンモス',triceratops:'トリケラトプス',bull:'牛'}
+  for(const [face,label] of Object.entries(faces)){
+    assert.equal(stations.face.choices[face],label)
+    const s=presetFusion('hydra')
+    for(const key of ['face','leftFace','rightFace']){
+      s.w=exchange(s.w,key,face)
+      s.w.locks.push(key)
+      assert.equal(valueAt(s.w,key),face)
+      assert.equal(exchange(s.w,key,'bird'),undefined)
+      assert.deepEqual(readWild(JSON.parse(JSON.stringify(s.w))),s.w)
+    }
+    const pool=children(s,541)
+    assert.equal(pool.length,9)
+    for(const {w} of pool){
+      assert.equal(w.heads,'three')
+      for(const key of s.w.locks)assert.equal(valueAt(w,key),face)
+    }
+  }
+})
+
+test('the four horse legs fit every head and torso, including pinned recipes',()=>{
+  assert.equal(stations.base.choices.horse,'馬の四脚')
+  for(const frame of Object.keys(stations.frame.choices))for(const face of Object.keys(stations.face.choices)){
+    const s=presetFusion('griffin')
+    const parent=readFusion({...s.w,frame,face,locks:['face','frame']})
+    s.w=exchange(parent,'base','horse')
+    assert.deepEqual([s.w.face,s.w.frame,s.w.base],[face,frame,'horse'])
+    s.w.locks.push('base')
+    assert.deepEqual(readWild(JSON.parse(JSON.stringify(s.w))),s.w)
+    assert.equal(exchange(s.w,'base','human'),undefined)
+    for(const {w} of children(s,145))assert.deepEqual([w.face,w.frame,w.base],[face,frame,'horse'])
+  }
+})
 
 test('exchange through all three reference hybrids and keep heads and legs on exchanged torsos',()=>{
   let g=presetFusion('griffin').w

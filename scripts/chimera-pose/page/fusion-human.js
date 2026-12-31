@@ -45,8 +45,12 @@ function jewel(mesh,center,x,y,z,id,col) {
   }
 }
 function trunk(l,kit,colors) {
-  const {girth:g,span:s}=l.w,{paint,bones}=kit
-  const pt=(x,y,z)=>[g*x,s*y,g*z], weight=y=>bind('body','chest',smooth(.19,.408,y))
+  const {girth:g,span:s,clavicle=1,back=0,ribs=0}=l.w,{paint,bones}=kit
+  // The breastplate, straps and inner lining use the same taper. Leave
+  // the shared waist, throat and the start of the collar untouched.
+  const width=y=>1+.68*(clavicle-1)*smooth(.366,.51,y)*smooth(.618,.55,y)
+    +.014*ribs*smooth(.17,.38,y)*smooth(.592,.449,y)
+  const pt=(x,y,z)=>[g*x*width(y),s*y,g*z], weight=y=>bind('body','chest',smooth(.19,.408,y))
   const waist=l.waist=[]
   // Base volumes also provide a continuous surface in the x-ray view.
   const base=[
@@ -116,22 +120,26 @@ function trunk(l,kit,colors) {
     jewel(paint,pt(0,y,z+w*.21),w*g,w*1.43*s,w*.53*g,id,colors.gem)
   }
   // Sternum, vertebral bodies, shoulder girdle and open costal arches.
-  for(let j=0;j<17;j++){
-    const y=.019+.042*j, r=y<.55?.031:.018, z=-.046*Math.sin(5*y)+.013*y
+  // Subdivide the eight lower bodies in place, keeping the thoracic
+  // and cervical landmarks (and therefore the head mount) fixed.
+  for(let j=0;j<17+back;j++){
+    const low=j<8+back, pitch=low?8/(8+back):1
+    const y=.019+.042*(low?(j+.5)*pitch-.5:j-back), r=y<.55?.031:.018, z=-.046*Math.sin(5*y)+.013*y
     const id=y<.57?weight(y):neckBind(y)
-    bones.tube([[...pt(0,y-.021,z),r*g],[...pt(0,y-.012,z),r*g],
-      [...pt(0,y,z),r*g*.81],[...pt(0,y+.017,z),r*g],[...pt(0,y+.021,z),r*g*.81]],id,null,8)
+    bones.tube([[...pt(0,y-.021*pitch,z),r*g],[...pt(0,y-.012*pitch,z),r*g],
+      [...pt(0,y,z),r*g*.81],[...pt(0,y+.017*pitch,z),r*g],[...pt(0,y+.021*pitch,z),r*g*.81]],id,null,8)
     bones.tube([[...pt(0,y,z-r*.4),r*.59*g],[...pt(0,y,z-r*1.22),r*.45*g],
-      [...pt(0,y-.014,z-r*2),r*.14*g]],id,null,6)
-    for(const k of [-1,1])bones.tube([[...pt(0,y,z),r*.32*g],[...pt(k*r*1.67,y+.006,z-r*.69),r*.23*g]],id,null,6)
+      [...pt(0,y-.014*pitch,z-r*2),r*.14*g]],id,null,6)
+    for(const k of [-1,1])bones.tube([[...pt(0,y,z),r*.32*g],[...pt(k*r*1.67,y+.006*pitch,z-r*.69),r*.23*g]],id,null,6)
   }
-  for(let i=0;i<10;i++){
-    const y=.525-i*.026, r=.151-.041*((i-4)/6)**2
+  const pairs=10+ribs, ribWidth=.0072*g*9/(pairs-1)
+  for(let i=0;i<pairs;i++){
+    const row=i*9/(pairs-1), y=.525-row*.026, r=.151-.041*((row-4)/6)**2
     for(const k of [-1,1]){
       const arc=[]
       for(let j=0;j<=10;j++){
         const a=Math.PI*j/10
-        arc.push([...pt(k*r*Math.sin(a),y-.033*j/10,-.078*Math.cos(a)),.0072*g])
+        arc.push([...pt(k*r*Math.sin(a),y-.033*j/10,-.078*Math.cos(a)),ribWidth])
       }
       bones.tube(arc,weight(y),null,6)
     }
@@ -183,9 +191,18 @@ export function arm(l,{paint,bones,skin:veil},side,colors){
   paint.tube(rib.map(([t,h],i)=>[...add(mix(B,C,t),0,0,h*size*.91),[.004,.01,.008,.004][i]*size]),
     b,gold,7)
   line(paint,B,C,[[.92,.025],[.945,.029],[.98,.029],[1,.024]],b,i=>i===1?colors.gem:gold)
-  bones.tube([[k*.008,A[1],.05,.013],[k*.124*g,A[1]+.016,.037,.01],[...A,.017]],'chest',null,8)
-  bones.tube([[k*.108*g,A[1]-.127,-.063,.005],
-    [k*.12*g,A[1]-.042,-.063,.044,.011],[k*.15*g,A[1],-.031,.036,.014]],'chest',null,8)
+  const clavicle=l.w.clavicle??1
+  if(clavicle!==1){
+    // A flexible seat overlaps both the upper chest and shoulder cap
+    // throughout an arm raise. The auxiliary arm already owns its seat.
+    const seat=[k*.104*g,A[1]-.012,-.006*g]
+    for(const m of [paint,veil])m.tube([0,.39,.78,1].map((t,i)=>
+      [...mix(seat,A,t),size*[.054,.059,.055,.049][i]]),
+      i=>bind('chest',a,[0,0,.19,.53][i]),m===paint?iron:[.23,0,-.14],14)
+  }
+  bones.tube([[k*.008,A[1],.05,.013],[k*.124*g*clavicle,A[1]+.016,.037,.01],[...A,.017]],'chest',null,8)
+  bones.tube([[k*.108*g*clavicle,A[1]-.127,-.063,.005],
+    [k*.12*g*clavicle,A[1]-.042,-.063,.044,.011],[k*.15*g*clavicle,A[1],-.031,.036,.014]],'chest',null,8)
   line(bones,A,B,[[0,.024],[.14,.015],[.79,.012],[.96,.022],[1,.015]],a,null,8)
   for(const sign of [-1,1])line(bones,add(B,sign*.01*size,0,0),add(C,sign*.009*size,0,0),
     [[0,.011],[.32,.008],[.81,.006],[1,.009]],b,null,7)

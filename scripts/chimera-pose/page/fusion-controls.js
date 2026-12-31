@@ -112,7 +112,8 @@ export function fusionControls({$,el,press,get,set,change,announce}) {
     $('releasePins').setAttribute('aria-label','部位の固定をすべて解除')
     $('t-parts').classList.toggle('pinned',!!count)
     $('t-parts').setAttribute('aria-label',count?'部位、'+count+'か所を固定中':'部位')
-    $('quadReset').disabled=Object.entries(stations).every(([k,v])=>w.locks.includes(k)||v.knobs.every(d=>w[d]===1))
+    const extra=!w.locks.includes('frame')&&(w.back||w.ribs)
+    $('quadReset').disabled=!extra&&Object.entries(stations).every(([k,v])=>w.locks.includes(k)||v.knobs.every(d=>w[d]===1))
     mode.value=w.mode
     const ready=unlocked(w).ready
     $('mutationNote').textContent=ready?hints[w.mode]+' 固定した部位はそのままです。':'変更できる部位がありません。固定を外すか変異の種類を変えてください。'

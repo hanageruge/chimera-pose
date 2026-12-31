@@ -1,3 +1,4 @@
+import { slots as fusionSlots } from './page/fusion.js'
 // Builds the page: node build-page.mjs
 //   out/site/         a folder for any static server (relative paths, no outside requests)
 //   out/chimera-pose.html  the same as one self-contained file
@@ -73,10 +74,10 @@ packed.poses = gzipSync(JSON.stringify(rows), { level: 9 })
 const plain = text => text.replace(/^[ \t]*\/\*\*[\s\S]*?\*\/[ \t]*\n/gm, '').replace(/^[ \t]*\/\/.*\n/gm, '')
 for (const [from, to] of [[here+'page/horse.js','horse.js'],[here+'page/myth.js','myth.js'],[here + 'page/maps.js','maps.js'],[here + 'page/lineage.js','lineage.js'], [here + 'page/crest.js','crest.js'], [here + 'page/engine.js', 'engine.js'], [here + 'page/words.js', 'words.js'], [here + 'page/thumbs.js', 'thumbs.js'], [here + 'page/hide-material.js', 'hide-material.js'], [here + 'page/ui.js', 'ui.js'], [here + 'support.js', 'support.js'], [here + 'animal-hide.js', 'animal-hide.js'], [here + 'hoof-foot.js', 'hoof-foot.js'], [here + 'limbs.js', 'limbs.js'], [here + 'limbs-pose.js', 'limbs-pose.js'], [here + 'page/pose-edit.js', 'pose-edit.js'], [studio + 'page/library-codec.js', 'codec.js'], [three + '/examples/jsm/controls/OrbitControls.js', 'OrbitControls.js']]) copyFileSync(from, page + to)
 
-const quadCommon=['quad-layout.js','quad-rig.js','bird-plan.js','snake-plan.js','fish-plan.js','quad-poses.js','fusion.js','fusion-tail-plan.js','fusion-human-plan.js','fusion-wing-plan.js','fusion-head-plan.js','fusion-cross-plan.js','fusion-legs-plan.js','fusion-talons-plan.js','fusion-plan.js','fauna.js']
-const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','rig-ports.js','bird-mesh.js','snake-mesh.js','fish-mesh.js','fusion-human.js','fusion-tail.js','fusion-wing.js','fusion-head.js','fusion-fin.js','fusion-cross.js','fusion-legs.js','fusion-talons.js','fusion-arms.js','fusion-mesh.js','quad-engine.js']
+const quadCommon=['quad-layout.js','quad-rig.js','bird-plan.js','snake-plan.js','fish-plan.js','quad-poses.js','fusion.js','fusion-tail-plan.js','fusion-human-plan.js','fusion-wing-plan.js','fusion-head-plan.js','fusion-cross-plan.js','fusion-legs-plan.js','fusion-talons-plan.js','fusion-horse-plan.js','fusion-plan.js','fusion-spine.js','fusion-fore-plan.js','fauna.js']
+const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','rig-ports.js','bird-mesh.js','snake-mesh.js','fish-mesh.js','fusion-human.js','fusion-tail.js','fusion-wing.js','fusion-head.js','fusion-fin.js','fusion-cross.js','fusion-legs.js','fusion-talons.js','fusion-arms.js','fusion-horse.js','fusion-fore.js','fusion-mesh.js','quad-engine.js']
 used.push({what:'Bird, cobra and shark skeletal layouts, surfaces, attachment frames and editable poses. Independently generated, no third-party creature meshes or motion clips.',license:'own work'})
-const quadUI=['quad-controls.js','fusion-controls.js']
+const quadUI=['quad-controls.js','fusion-controls.js','accents.js','pairing.js','pair-controls.js']
 used.push({what:'Modular chimeras: original armoured humanoid, shared waist ring, articulated tails, head branches and wings. Original poses and presets.',license:'own work'})
 for(const file of [...quadCommon,...quadWork,...quadUI]) copyFileSync(here+'page/'+file,page+file)
 used.push({what:'Full-body creature finishes, generated relief, plumage, material samples and hybrid images. Drawn by this project from the rest mesh, without downloaded textures.',license:'own work'})
@@ -159,7 +160,16 @@ globalThis.monsterHost = {
 })()\n`
 
 // ---------------------------------------------------------------- write
+// Embed the same small portraits in the web and standalone builds.
+const pairIcon=(key,value)=>'data:image/webp;base64,'+readFileSync(here+'page/pair-art/'+key+'-'+value+'.webp').toString('base64')
+const pairArt=Object.fromEntries(['face','base'].map(key=>[key,Object.fromEntries(Object.keys(fusionSlots[key].choices).map(value=>[value,pairIcon(key,value)]))]))
+for(const [group,key] of [['upper','face'],['body','base']]){
+  pairArt[group]=Object.fromEntries(Object.keys(fusionSlots[key].choices).map(v=>[v,pairIcon(group,v)]))
+}
+pairArt.donor=Object.fromEntries(readdirSync(here+'page/pair-art/').filter(n=>n.startsWith('donor-')&&n.endsWith('.webp'))
+  .sort().map(n=>{const id=n.slice(6,-5);return [id,pairIcon('donor',id)]}))
 const html = read(here + 'page/index.html')
+  .replace('id="pairGrid"', "id=\"pairGrid\" data-art='"+JSON.stringify(pairArt)+"'")
   .replace('CHIMERA_MARK','data:image/svg+xml;base64,'+readFileSync(here+'landing/media/mark.svg').toString('base64'))
   .replace(/FUSION_ART_([a-z]+)/g,(_,id)=>'data:image/jpeg;base64,'+readFileSync(here+'page/fusion-art/'+id+'.jpg').toString('base64')), css = read(here + 'page/style.css')
 rmSync(site, { recursive: true, force: true }); mkdirSync(site + 'data', { recursive: true }); mkdirSync(site + 'vendor', { recursive: true })

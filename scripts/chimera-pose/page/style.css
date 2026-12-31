@@ -448,3 +448,98 @@ button.swatch[aria-pressed=true]::before {position:absolute;content:'';height:9p
 #shot .row {margin-top:0}
 #shotDown {background:#ffb38b;border-color:#ffb38b;color:#241b16}
 @media(pointer:fine),(max-height:420px){#shot p{display:none}#shot img{max-height:calc(100% - 104px)}}
+
+/* Build a pair first, then add individual features. */
+#pairBuilder {margin:0 0 12px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.pairRow {display:grid;grid-template-columns:minmax(0,1fr) 1.6rem minmax(0,1fr);align-items:center}
+.pairRow > span {color:var(--accent);font:500 1.35rem/1 system-ui;text-align:center}
+.pairRow button {min-width:0;display:grid;align-items:center;text-align:left;grid-template-columns:52px 1fr 16px;gap:6px;padding:5px 7px 5px 5px;background:linear-gradient(105deg,#303743,#242932 67%);border-color:#454c5c}
+.pairRow img {width:100%;height:52px;object-fit:contain}
+.pairRow button span {display:grid;min-width:0;gap:2px}
+.pairRow small {font-size:.72rem;color:#c1c3cb}
+.pairRow strong {font-size:.97rem;font-weight:650;white-space:nowrap}
+.pairRow svg {width:100%;max-width:16px;color:#c4c7cf}
+.pairRow button:disabled {opacity:.84}
+.pairRow button:disabled small {color:var(--accent)}
+.pairRow button:disabled svg {visibility:hidden}
+.accentHead {display:flex;align-items:center;justify-content:space-between}
+.accentHead h2 {font-size:.9rem;color:var(--text);margin:0}
+#accentIdeas {background:transparent;padding:0 0 0 8px;gap:2px;border:0;color:var(--accent);font-size:.82rem;font-weight:600}
+#accentIdeas svg {width:15px}
+.accentRow {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.accentTile {position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:58px;color:#dadbe1;background:#242832;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.accentTile svg {width:23px;height:23px}
+.accentTile span {font-size:.77rem;line-height:1.3;white-space:nowrap}
+.accentTile.added {color:#ffc7a8;background:#3b2c27;border-color:#a26d54}
+.accentTile:focus-within {outline:2px solid var(--accent);outline-offset:1px}
+.accentTile:has(:disabled) {opacity:.6;cursor:default}
+.accentTile select {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:manipulation}
+#pairPicker {color:var(--text);background:#1b1f26;border:1px solid #555663;border-radius:16px;width:min(94vw,480px);max-height:93dvh;padding:12px;overscroll-behavior:contain}
+#pairPicker::backdrop {background:#060a10ca}
+#pairPicker h2 {color:var(--text);margin:0 4px;font-size:1rem}
+#closePair {font-size:.86rem}
+#pairGrid {margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pairGrid button {flex-direction:column;gap:4px;background:radial-gradient(at 50% 36%,#393f4a,#1a1d25);font-size:.88rem;padding:6px 3px 10px}
+#pairGrid button[aria-pressed=true] {border-color:var(--accent);background:radial-gradient(at 50% 40%,#513d30,#312725);color:#ffcaab}
+#pairGrid img {width:100%;height:auto;object-fit:contain;max-height:min(128px,calc(41dvh - 80px))}
+#pairGrid button:focus-visible {outline-offset:-3px}
+#offspring.few {grid-template-columns:repeat(auto-fit,minmax(28%,1fr))}
+@media(hover:hover) {
+  .pairRow button:enabled:hover,.accentTile:not(:has(:disabled)):hover,#pairGrid button:hover {border-color:#ecad8d}
+}
+@media(max-width:370px),(max-height:480px) and (orientation:landscape){
+  .pairRow {grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}
+  .pairRow button {grid-template-columns:40px 1fr 13px;padding:4px;gap:3px}
+  .pairRow strong {font-size:.85rem}
+  .pairRow small {font-size:.67rem}
+  .accentRow {gap:4px}
+  .accentTile span {font-size:.72rem}
+  .pairRow img {height:44px}
+}
+@media(max-height:730px) and (orientation:portrait){
+  .pairRow img {height:40px}
+  .pairRow button {padding-block:3px}
+  .accentTile {min-height:47px;gap:2px}
+  .accentTile svg {height:19px;width:19px}
+  #pairBuilder {margin-bottom:6px;padding-bottom:9px}
+}
+:is(#donorMode,#pairModes) {display:flex;gap:2px;margin:0 0 8px;padding:3px;border:1px solid var(--line);background:#171a20;border-radius:12px}
+:is(#donorMode,#pairModes) button {border:0;border-radius:8px;flex:1;min-height:39px;color:var(--soft);font-size:.9rem;background:transparent;padding:3px}
+:is(#donorMode,#pairModes) button[aria-pressed=true] {background:#3b404c;color:#ffe0c9;font-weight:650}
+.pairRow button {grid-template-columns:min(11vw,46px) minmax(0,1fr) 13px;padding:5px;gap:4px}
+.pairRow strong {white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.pairRow button.longName strong {font-size:.81rem}
+#pairGrid button {min-width:0;line-height:1.2;padding:5px 2px 8px;font-size:clamp(.73rem,3.6vw,.87rem);gap:3px}
+#pairGrid img {max-height:clamp(48px,12.3dvh,100px)}
+#pairGrid small {color:var(--soft)}
+#pairGrid span {overflow-wrap:anywhere}
+#pairHint {margin:4px 4px 0;line-height:1.45}
+#pairPicker .stockRow {position:sticky;top:-12px;background:#1b1f26;z-index:1}
+#boneEdit {width:100%;margin-top:8px;min-height:44px;color:var(--text);font-size:.86rem;justify-content:space-between;gap:4px;padding:6px 12px}
+#boneEdit span {font-size:1.07rem;color:var(--accent)}
+#conversion {margin:8px 0 0}
+#extraBones {display:grid;grid-template-columns:6em minmax(0,1fr) 4em;align-items:center;gap:4px 10px;font-size:.9rem}
+#extraBones input {width:100%;margin:0;min-width:0;accent-color:var(--red);height:44px}
+#extraBones output {text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:360px) {
+  .pairRow button {grid-template-columns:33px minmax(0,1fr) 10px;padding:4px;gap:3px}
+  .pairRow button.longName strong {font-size:.75rem}
+  #pairModes button {font-size:.81rem}
+}
+
+#lineName {white-space:normal;line-height:1.25;text-align:right;text-wrap:balance}
+#lineName span {display:inline-block;max-width:100%;vertical-align:middle;overflow-wrap:anywhere}
+@media (max-width:420px) {
+  header:has(#lineName:not([hidden])) h1 {font-size:1.09rem}
+  #lineName {font-size:.74rem}
+}
+@media (max-width:350px) {
+  header:has(#lineName:not([hidden])) img {display:none}
+  #lineName {font-size:.7rem}
+}
+@media (max-width:350px) {
+  .pairRow button.longName strong {font-size:.72rem;letter-spacing:-.035em;text-wrap:balance}
+}
+@media (orientation:portrait) and (max-width:700px) and (max-height:615px) {
+  aside {flex-basis:clamp(calc(81px + env(safe-area-inset-bottom)),var(--sheet,49%),calc(100% - 266px))}
+}

@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { breeds, children, coreCount, exchange, familyKey, mixSource, presetFusion, readFusion, retainPose, sharkWalker, signature, valueAt } from '../out/page/fusion.js'
+import { breeds, children, coreCount, exchange, familyKey, mixSource, presetFusion, readFusion, retainPose, sharkWalker, signature, stations, valueAt } from '../out/page/fusion.js'
 import { SPECIES, readWild } from '../out/page/lineage.js'
 import { animals } from '../out/page/fauna.js'
 import { QUADS } from '../out/page/quad-layout.js'
 import { run } from './lineage-engine.mjs'
 
-test('complete mixes cover six heads, all six bases and three torsos before repeating a family',()=>{
-  assert.equal(coreCount,2592)
+const choices=key=>Object.keys(stations[key].choices)
+test('complete mixes deal nine distinct heads and cycle through all bases and torsos before repeating',()=>{
+  const core=['frame','face','base','wings','limbs','heads']
+  assert.equal(coreCount,core.reduce((n,key)=>n*choices(key).length,1))
+  assert.ok(choices('base').length>=7 && choices('frame').length>=3)
   for(const s of [...Object.values(SPECIES),...Object.values(animals),...Object.values(QUADS),...Object.keys(breeds).map(presetFusion)]){
     const before=structuredClone(s)
     for(const seed of [5,89,15043,97386]){
@@ -15,8 +18,13 @@ test('complete mixes cover six heads, all six bases and three torsos before repe
       assert.equal(pool.length,9)
       assert.equal(new Set(pool.map(k=>signature(k.w))).size,9)
       assert.equal(new Set(pool.map(k=>k.w.face+'/'+k.w.base)).size,9)
-      for(const [slot,n] of [['face',6],['base',6],['frame',3],['wings',3],['limbs',4],['heads',2]]){
-        assert.equal(new Set(pool.map(k=>k.w[slot])).size,n,slot)
+      for(const slot of core){
+        const n=choices(slot).length
+        assert.equal(new Set(pool.map(k=>k.w[slot])).size,Math.min(n,9),slot)
+        if(slot==='frame'||slot==='base')for(let i=0;i<pool.length;i+=n){
+          const cycle=pool.slice(i,i+n).map(k=>k.w[slot])
+          assert.equal(new Set(cycle).size,cycle.length,slot)
+        }
       }
       for(const {w} of pool){
         assert.deepEqual(w,readWild(JSON.parse(JSON.stringify(w))))
@@ -24,6 +32,29 @@ test('complete mixes cover six heads, all six bases and three torsos before repe
       }
     }
     assert.deepEqual(s,before)
+  }
+})
+
+test('all heads rotate through complete mixes, even with a fixed torso and legs',()=>{
+  const parent=presetFusion('mermaid')
+  const faces=choices('face')
+  for(const pins of [[],['frame','base']]){
+    parent.w.locks=pins
+    const first=new Set(),count=Object.fromEntries(faces.map(face=>[face,0]))
+    const batches=480
+    for(let nonce=0;nonce<batches;nonce++){
+      const pool=children(parent,nonce)
+      assert.equal(pool.length,9)
+      assert.equal(new Set(pool.map(k=>k.w.face)).size,9)
+      first.add(pool[0].w.face)
+      for(const {w} of pool){
+        for(const key of pins)assert.equal(w[key],parent.w[key])
+        count[w.face]++
+      }
+    }
+    assert.deepEqual(first,new Set(faces))
+    const average=batches*9/faces.length
+    for(const [key,n] of Object.entries(count))assert.ok(Math.abs(n-average)<average*.1,key+' '+n)
   }
 })
 
@@ -68,8 +99,8 @@ test('shark head and human legs have a working ankle, knee, hip and toe hinge on
 })
 
 test('mixed heads, wing and fin variants keep the whole-body finish at both size extremes',async()=>{
-  for(const [i,base] of ['human','paws','saur','talons','snake','fish'].entries()){
-    for(const [j,frame] of ['human','wolf','trike'].entries()){
+  for(const [i,base] of choices('base').entries()){
+    for(const [j,frame] of choices('frame').entries()){
       for(const [k,nature] of ['rock','crystal','roots'].entries()){
         const g=(i+j+k)%2?.75:1.25
         const w=readFusion({...sharkWalker().w,frame,base,heads:'three',face:'fish',leftFace:'bird',rightFace:'human',

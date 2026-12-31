@@ -1,3 +1,6 @@
+import { horseMesh } from './fusion-horse.js'
+import { sculptFore } from './fusion-fore.js'
+import { bindSpine } from './fusion-spine.js'
 // Shared rest frame for modular creatures. A cut at the waist is a true
 // indexed seam. Necks, shoulder girdles and additional limbs use blended
 // collars with one bone inside the host and one inside the moving branch.
@@ -61,8 +64,12 @@ function joinTail(l,kit){
     if(turn[0]==='uncoil')[turn[2],turn[3]]=[-turn[3],-turn[2]]
   }
 }
-export function sculpt(l,kit){
-  if(l.cross)crossMesh(l,kit)
+export function sculpt(l,kit,animals){
+  if(l.w.base==='horse'){
+    if(l.beast)quadBody({...l.beast,preview:l.preview,layer:l.layer,seed:l.seed},kit)
+    else human(l,kit)
+    horseMesh(l,kit)
+  }else if(l.cross)crossMesh(l,kit)
   else if(l.w.base==='human'||l.w.base==='talons'){
     if(l.beast)quadBody({...l.beast,preview:l.preview,layer:l.layer,seed:l.seed},kit)
     else human(l,kit)
@@ -70,9 +77,11 @@ export function sculpt(l,kit){
     else humanLegMesh(l,kit)
   }else if(l.beast)quadBody({...l.beast,preview:l.preview,layer:l.layer,seed:l.seed},kit)
   else { human(l,kit);joinTail(l,kit) }
-  for(const face of l.faces)fitHead(l,kit,face)
+  for(const face of l.faces)fitHead(l,kit,face,animals)
   if(l.w.wings!=='none')wings(l,kit)
-  if(l.w.limbs==='arms')appendArms(l,kit)
+  if(l.w.limbs==='arms'||l.w.limbs==='arms4')appendArms(l,kit)
   else if(l.w.limbs!=='none')branches(l,kit)
   addFin(l,kit)
+  sculptFore(l,kit)
+  bindSpine(l,kit)
 }

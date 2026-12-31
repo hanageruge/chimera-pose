@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { animals } from '../out/page/fauna.js'
-import { breeds, presetFusion, signature, options, exchange, stations, children } from '../out/page/fusion.js'
+import { breeds, presetFusion, signature, options, exchange, stations, coreCount, children } from '../out/page/fusion.js'
 import { readWild } from '../out/page/lineage.js'
 import { natureTypes, natural, hasRelief } from '../out/page/quad-layout.js'
 import { createEngine } from '../out/page/engine.js'
@@ -9,10 +10,14 @@ import { createEngine } from '../out/page/engine.js'
 function render(){
   let resolve,reject,id=0
   const engine=createEngine(m=>m.type==='error'?reject(Error(m.message)):resolve(m))
-  return (w,options={})=>new Promise((ok,no)=>{
+  const ready=new Promise((ok,fail)=>{
+    resolve=ok;reject=fail
+    engine({type:'load',sex:'animals',animals:new Uint8Array(readFileSync(new URL('../out/site/data/animals.bin',import.meta.url)))})
+  })
+  return async(w,options={})=>{await ready;return new Promise((ok,no)=>{
     resolve=ok;reject=no
     engine({type:'job',id:++id,w,look:'hide',layer:'pebble',...options})
-  })
+  })}
 }
 const samples={...animals,...Object.fromEntries(Object.keys(breeds).map(id=>[id,presetFusion(id)]))}
 const surfaces=['rock','crystal','roots']
@@ -84,7 +89,7 @@ test('material lock keeps the entire finish and dimensions through mutation and 
     for(const child of kids)assert.deepEqual(readWild(child.w),child.w)
   }
 })
-if(process.env.CHIMERA_ALL_COATS==='1')test('all 2592 layouts, every surface face under all three natural finishes',async()=>{
+if(process.env.CHIMERA_ALL_COATS==='1')test('all layouts, every surface face under all three natural finishes',async()=>{
   const run=render(),seen=new Set()
   async function visit(w,keys=Object.keys(stations)){
     if(keys.length){
@@ -102,5 +107,5 @@ if(process.env.CHIMERA_ALL_COATS==='1')test('all 2592 layouts, every surface fac
     if(seen.size%100===0)console.log('verified layouts',seen.size)
   }
   await visit(presetFusion('griffin').w)
-  assert.equal(seen.size,2592)
+  assert.equal(seen.size,coreCount)
 })

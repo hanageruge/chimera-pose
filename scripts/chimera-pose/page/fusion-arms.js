@@ -1,17 +1,19 @@
 import { arm } from './fusion-human.js'
 import { quadKit } from './quad-kit.js'
 
-// A second pectoral girdle. The donor's fingers stay in the hand frame
+// Extra pectoral girdles. The donor's fingers stay in the hand frame
 // while the three independently movable graft joints drive the limb.
 export function appendArms(l,kit){
-  for(const s of ['L','R']){
-    const k=s==='L'?1:-1,root='auxRoot'+s,bend='auxBend'+s,tip='auxTip'+s
+  const pairs=l.w.limbs==='arms4'?['','2']:['']
+  for(const pair of pairs)for(const s of ['L','R']){
+    const suffix=pair+s
+    const k=s==='L'?1:-1,root='auxRoot'+suffix,bend='auxBend'+suffix,tip='auxTip'+suffix
     const ids=['chest','shoulder'+s,'elbow'+s,'wrist'+s,'fingers'+s]
     const mapped=['chest',root,bend,tip,tip]
     const q=quadKit({ids,preview:l.preview})
     const a=l.points[root],b=l.points[bend],c=l.points[tip]
     const d=[c[0]+k*.04,c[1]-.062,c[2]+.041], z=a[2]
-    const size=Math.sqrt(l.w.girth)*(l.w.frame==='trike'?1.32:l.w.frame==='human'?.9:1.12)
+    const size=l.armSize
     const points=Object.fromEntries([l.points.chest,a,b,c,d].map(([x,y,w],i)=>[ids[i],[x,y,w-z]]))
     arm({points,w:{girth:size,reach:size}},q,s,{gem:[.066,.87,.77],enamel:[.053,.143,.181]})
     for(const name of ['paint','skin','bones']){

@@ -8,7 +8,7 @@ const ease = (a,b,x) => { const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return 
 const bell = v => Math.exp(-v*v)
 const triple = (p,i) => [p[3*i],p[3*i+1],p[3*i+2]]
 
-function insert(target, mesh, bind, extra, map = p => p, mask) {
+export function insert(target, mesh, bind, extra, map = p => p, mask) {
   const ids = new Map()
   function at(i) {
     if (!ids.has(i)) ids.set(i, target.vertex(map(triple(mesh.P,i)), typeof bind === 'function' ? bind(i) : bind, extra?.(i)))

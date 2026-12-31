@@ -21,7 +21,14 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
   $('goJoints').onclick=()=>pose()
   $('quadReset').onclick=()=>change(()=>{
     const s=get()
-    if(isFusion(s.w)){for(const [key,part] of Object.entries(stations))if(!s.w.locks.includes(key))for(const k of part.knobs)s.w[k]=1;fitPose();return}
+    if(isFusion(s.w)){
+      if(!s.w.locks.includes('frame')){delete s.w.back;delete s.w.ribs;trimBack(s)}
+      for(const [key,part] of Object.entries(stations)){
+        if(!s.w.locks.includes(key))for(const k of part.knobs)s.w[k]=1
+      }
+      fitPose()
+      return
+    }
     s.w=isSpecies(s.w)?{...structuredClone(animals[s.w.id].w),...natural(s.w)}:{...structuredClone(QUADS[s.w.id].w),...natural(s.w)}; fitPose()
   })
   const items=$('quadNature')
@@ -39,6 +46,23 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
     })})
     b.dataset.nature=key; (['none','rock','crystal','roots'].includes(key)?items:$('otherCoats')).append(b)
   }
+  function trimBack(s){
+    for(let i=s.w.back||0;i<6;i++)if(s.e)delete s.e['spine'+(30+i)]
+  }
+  const boneSliders=['back','ribs'].map(key=>{
+    const input=$('shape-'+key),out=input.nextElementSibling
+    const update=()=>{out.textContent='＋'+input.value+(key==='back'?'個':'対');input.setAttribute('aria-valuetext',out.textContent)}
+    input.oninput=()=>{
+      const s=get()
+      if(!isFusion(s.w)||s.w.locks.includes('frame'))return
+      begin()
+      if(+input.value)s.w[key]=+input.value
+      else delete s.w[key]
+      update();ask(true)
+    }
+    input.onchange=()=>{trimBack(get());commit();show();ask(false)}
+    return w=>{input.disabled=w.locks.includes('frame');input.value=w[key]||0;update()}
+  })
   const inputs=[]
   function createSliders(kind){
     inputs.length=0
@@ -62,7 +86,7 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
         if(isFusion(v)){
           if(key==='wingScale')input.parentElement.hidden=v.wings==='none'
           if(key==='tailScale')input.parentElement.hidden=v.frame==='human'&&v.base==='human'&&!v.fin
-          if(key==='reach')input.previousElementSibling.textContent=v.frame==='human'?['fish','snake'].includes(v.base)?'腕の長さ':'手足の長さ':'脚の長さ'
+          if(key==='reach')input.previousElementSibling.textContent=v.frame==='human'?['fish','snake'].includes(v.base)?'腕の長さ':'手足の長さ':v.fore==='fins'?'脚・胸びれ':v.fore==='feathers'?'脚・前翼':'脚の長さ'
         }
         if(key==='ridge')input.parentElement.hidden=!!v.nature; if(!(key in v))return; input.value=Math.round(v[key]*100);update()})
     }
@@ -105,6 +129,8 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
     for(const k of ['quadPanel','quadPick','showHumans']) $(k).hidden=!quad
     for(const k of ['sex','support','humanBody','humanPick','how']) $(k).hidden=quad||k==='how'&&!$('detail').hidden
     $('quadCoat').hidden=!quad
+    $('extraBones').hidden=!isFusion(s.w)
+    if(isFusion(s.w))boneSliders.forEach(f=>f(s.w))
     if(!quad)return
     const v=kind?{...dimensions(s.w),...natural(s.w)}:{...quadTraits(s.w), ...natural(s.w)}
     $('natureKnobs').hidden=!hasRelief(v.nature)

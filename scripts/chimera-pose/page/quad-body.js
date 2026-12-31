@@ -82,7 +82,7 @@ function contour(skin,field,nx,ny,nz,step,x0,z0,coat) {
 // The spine runs between the girdles. Cross sections follow a high croup,
 // tucked waist, deep rib cage and the taper from the nape to the occiput.
 export function trunk(l) {
-  const {points:p,dino:d,girth:g,headScale} = l
+  const {points:p,dino:d,girth:g,headScale,clavicle=1,ribs=0} = l
   const z=p.body[2], span=p.shoulderL[2]-z, a=p.body[1], b=p.chest[1]
   const h=Math.sqrt(g), r=(d?.26:.14)*headScale, neck=p.head[2]-p.neck[2]
   const rows=[]
@@ -90,7 +90,13 @@ export function trunk(l) {
   row(p.tail0[2]-.042,a,.012,.015,.015)
   row(p.tail0[2]+.02,a,(d?.23:.118)*g,(d?.233:.14)*h,(d?.228:.17)*h)
   row(z-.09,a,(d?.34:.176)*g,(d?.282:.173)*h,(d?.32:.21)*h)
-  const section=(t,y,w,u,v)=>row(z+span*t,y,w*g,u*h,v*h)
+  const section=(t,y,w,u,v)=>{
+    // A flared chest reaches under the moved forelimb girdle. Leave the
+    // waist and hind leg attachment unchanged when fitting a longer clavicle.
+    const shoulder=(clavicle-1)*(clavicle<1?.38:.84)*ease(.56,.95,t)
+    const cage=.014*ribs*ease(.22,.5,t)*ease(1.06,.76,t)
+    row(z+span*t,y,w*g*(1+shoulder+cage),u*h,v*h)
+  }
   if(d) {
     section(.04,a,.396,.335,.408)
     section(.29,b,.456,.37,.552)
@@ -98,6 +104,17 @@ export function trunk(l) {
     section(.75,b,.447,.331,.598)
     section(.92,b,.376,.278,.56)
     section(1,b,.353,.271,.495)
+  } else if(l.omitFront==='fins'||l.omitFront==='none'){
+    // Smooth the unsupported chest into the pectoral fin or the hood.
+    // An extended ribcage replaces the haunch of a walking forelimb.
+    const fins=l.omitFront==='fins'
+    section(.015,a,.193,.166,.202)
+    section(.23,a,.191,.174,.217)
+    section(.41,b,.205,.157,.264)
+    section(.66,b,fins?.232:.201,.169,.281)
+    section(.84,b,fins?.234:.231,.172,.275)
+    section(.96,b,fins?.216:.247,.178,.255)
+    section(1,b,fins?.205:.239,.183,.239)
   } else {
     section(.015,a,.193,.166,.202)
     section(.23,a,.173,.151,.187)
@@ -183,11 +200,11 @@ function limb(l,rear) {
 function coatMesh(l,skin,rib,front,hind) {
   const {dino:d,girth:g,points:p,layer,ridge} = l
   const step=(d?.022:.017)*(l.preview?1.48:1)
-  const ny=Math.ceil(Math.max(front.top,hind?.top??0,p.head[1]+.5,p.chest[1]+.51)/step)+3
+  const ny=Math.ceil(Math.max(front?.top??0,hind?.top??0,p.head[1]+.5,p.chest[1]+.51)/step)+3
   // A borrowed hind limb can extend behind the host's croup. Keep an
   // exterior cell around every sampled cross section, including the blend.
   let left=((d||l.heavy)?.708:.39)*Math.max(1,g),lo=rib.lo,hi=rib.hi
-  const legs=hind?[front,hind]:[front]
+  const legs=[front,hind].filter(Boolean)
   for(const leg of legs)for(let j=1;j<ny-1;j++){
     const row=leg.at(j*step)
     if(!row)continue
@@ -284,33 +301,39 @@ export function strut(bones,a,b,width,bind,flat=1) {
   bones.tube(rings.map(([u,r])=>[...lerp(a,b,u),width*r,width*r*flat]),bind,null,8)
 }
 function spine(l,bones,rib) {
-  const {dino:d,points:p,span}=l
+  const {dino:d,points:p,span,back:extra=0,ribs=0}=l
   const rad=d?.033:.023
   const back=z=>{
     const [,y,,h]=rib.at(z)
     return [0,y+h-(d?.14:.077),z]
   }
   const start=p.body[2]-.06, stop=p.neck[2]-.025
-  const line=[]
-  for(let i=0;i<=19;i++) line.push(back(mix(start,stop,i/19)))
-  for(let i=1;i<=6;i++)line.push(lerp(line[19],p.head,i/6))
+  // Insert the extra segments between the pelvis and the chest pivot.
+  // The six neck segments retain their positions and connections.
+  const line=[], count=19+extra, lower=Math.floor(19*(p.chest[2]-start)/(stop-start))
+  for(let i=0;i<=count;i++){
+    const j=i<=lower+extra?i*lower/(lower+extra):i-extra
+    line.push(back(mix(start,stop,j/19)))
+  }
+  for(let i=1;i<=6;i++)line.push(lerp(line[count],p.head,i/6))
   strut(bones,p.body,line[1],rad*1.4,'body')
   strut(bones,p.body,p.tail0,rad*1.17,'body')
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],bind=rib.bind((a[2]+b[2])*.5)
     strut(bones,a,b,rad,bind)
-    if(i<20){
+    if(i<=count){
       const c=lerp(a,b,.57)
       bones.tube([[...c,.42*rad],[...plus(c,0,rad*1.07,-.009),.37*rad],[...plus(c,0,rad*(d?3.05:2.36),-.02),.2*rad]],bind,null,6)
     }
   }
-  for(const sign of [-1,1])for(let i=0;i<12;i++) {
-    const t=i/11, z=rib.z+rib.span*(.93-.515*t)
+  const pairs=12+ribs, scale=11/(pairs-1)
+  for(const sign of [-1,1])for(let i=0;i<pairs;i++) {
+    const t=i/(pairs-1), z=rib.z+rib.span*(.93-.515*t)
     const [,y,w,h]=rib.at(z), start=back(z)
-    const path=[[...start,.009]]
+    const path=[[...start,.009*scale]]
     for(let j=1;j<=12;j++) {
       const f=j/12, theta=f*(2.98-.71*t**3)
-      path.push([sign*w*.84*Math.sin(theta),y+(h-(d?.131:.066))*Math.cos(theta),z-span*(.088*Math.sin(theta)+.092*f*t),d?.012:.008,d?.019:.012])
+      path.push([sign*w*.84*Math.sin(theta),y+(h-(d?.131:.066))*Math.cos(theta),z-span*(.088*Math.sin(theta)+.092*f*t),(d?.012:.008)*scale,(d?.019:.012)*scale])
     }
     bones.tube(path,i=>rib.bind(path[i][2]),null,7)
   }
@@ -330,10 +353,17 @@ function spine(l,bones,rib) {
       strut(bones,bridge,a,rad*1.04,'body')
       strut(bones,bridge,p.body,rad*.85,'body')
     }
+    if(l.clavicle!=null){
+      // The Chimera girdle bridges the front of the sternum and the
+      // mobile forelimb. Both attachment points follow the trunk.
+      const base=keel.at(-1).slice(0,3)
+      const arch=plus(lerp(base,b,.56),0,rad*1.54,rad*1.2)
+      bones.tube([[...base,.62*rad],[...arch,.44*rad],[...b,.78*rad]],'chest',null,8)
+    }
     const blade=plus(b,-b[0]*.35,d?.389:.231,d?-.142:-.109)
     bones.tube([[...b,rad*.74,rad*.89],[...lerp(b,blade,.32),rad*.5,rad*1.6],[...lerp(b,blade,.86),rad*.36,rad*3.69],[...blade,rad*.2,rad*2.34]],'chest',null,10)
     for(const ids of [['hip','knee','ankle','toes'],['shoulder','elbow','wrist','fingers']]){
-      if((l.foreOnly||l.hindless)&&ids[0]==='hip')continue
+      if(ids[0]==='hip'?l.foreOnly||l.hindless:l.omitFront)continue
       const [a,b,c,f]=ids.map(id=>p[id+s])
       strut(bones,a,b,rad*1.42,ids[0]+s)
       strut(bones,b,c,rad*.88,ids[1]+s,1.06)
@@ -392,7 +422,7 @@ function paws(l,{skin,bones}) {
   const {dino,points:p,footY:y}=l,d=l.heavy??dino
   for(const id of ['fingersL','fingersR','toesL','toesR']){
     const at=p[id],front=id.startsWith('fingers')
-    if((l.foreOnly||l.hindless)&&!front)continue
+    if(front?l.omitFront:l.foreOnly||l.hindless)continue
     const count=d?3:4, scale=Math.sqrt(l.girth)*(front?(d?1.045:1.13):1)
     for(let n=0;n<count;n++) {
       const side=n*2/(count-1)-1
@@ -451,7 +481,7 @@ function plume(l,{skin,bones}) {
 
 export function quadBody(layout,kit) {
   const legs=layout.heavy===undefined?layout:{...layout,dino:layout.heavy}
-  const rib=trunk(layout),front=limb(legs,false),hind=layout.foreOnly||layout.hindless?null:limb(legs,true)
+  const rib=trunk(layout),front=layout.omitFront?null:limb(legs,false),hind=layout.foreOnly||layout.hindless?null:limb(legs,true)
   const roots=coatMesh(layout,kit.skin,rib,front,hind)
   spine(layout,kit.bones,rib)
   paws(layout,kit)

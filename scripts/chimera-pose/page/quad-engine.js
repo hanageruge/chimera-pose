@@ -64,7 +64,7 @@ export function quadEngine(normals,posed) {
   function makeQuad(layout,animals,key,reflect) {
     const kit=quadKit(layout)
     if(layout.kind==='fusion')layout.mirrorCoil=reflect
-    if(layout.kind) sculptors[layout.kind](layout,kit)
+    if(layout.kind) sculptors[layout.kind](layout,kit,animals)
     else {
       quadBody(layout,kit)
       quadHead(layout,kit,animals)
@@ -81,7 +81,7 @@ export function quadEngine(normals,posed) {
     b.part=new Uint8Array(n);b.side=new Uint8Array(n);b.loadId=new Int16Array(n).fill(-1)
     for(let i=0;i<n;i++){
       const id=b.J[4*i]
-      b.part[i]=id; b.side[i]=layout.ids[id].endsWith('R')?1:0
+      b.part[i]=id; b.side[i]=/R(?:~[12])?$/.test(layout.ids[id])?1:0
     }
     const report={animal:true,quad:!layout.kind,ports:describeRig(layout),parts:layout.ids,loads:[],over:[]}
     return {key,geo,report,eyes:kit.eyeList}
@@ -136,7 +136,8 @@ export function quadEngine(normals,posed) {
     if(layout.kind==='bird' && (Math.abs(edit.body?.[0]??0)>5 || (edit.wingL?.[0]??0)>22))out.air=.28
     if(!layout.kind||layout.beast||layout.pads)out.pads=(layout.pads??['fingersL','fingersR','toesL','toesR']).map(id=>{
       const i=layout.ids.indexOf(id)
-      const depth=id.startsWith('toes')&&layout.hindFootY?layout.hindFootY:(layout.beast??layout).footY
+      const depth=id.endsWith('~1')&&layout.foreHoofY?layout.foreHoofY:
+        id.startsWith('toes')&&layout.hindFootY?layout.hindFootY:(layout.beast??layout).footY
       return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*depth)
     })
     if(job.have!==key)out.geo={...m.geo,hide}

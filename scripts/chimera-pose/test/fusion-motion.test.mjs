@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { breeds, breedId, presetFusion, signature, exchange, options, stations, knobs } from '../out/page/fusion.js'
+import { breeds, breedId, presetFusion, signature, exchange, options, stations, knobs, coreCount } from '../out/page/fusion.js'
 import { animalLayout } from '../out/page/quad-engine.js'
 import { quadSolve } from '../out/page/quad-rig.js'
 import { describeRig } from '../out/page/rig-ports.js'
@@ -60,6 +60,7 @@ function checkControls(l, label) {
   for (const side of ['L','R']) {
     assert.equal(!!ports['wing'+side], l.w.wings !== 'none')
     assert.equal(!!ports['auxRoot'+side], l.w.limbs !== 'none')
+    assert.equal(!!ports['auxRoot2'+side], l.w.limbs === 'arms4')
     assert.equal(!!ports['nape'+side], l.w.heads === 'three')
   }
   for (const id of l.ids) {
@@ -155,5 +156,5 @@ test('fusion · all exchangeable rigs keep joint ranges, URLs and independent br
     checkPoses(l, label)
     checkDrags(l, label)
   }
-  assert.equal(seen.size,3*6*6*3*4*2)
+  assert.equal(seen.size,coreCount)
 })
