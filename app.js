@@ -5871,6 +5871,161 @@ function createRoulette({$,el,art}) {
 
 Object.assign(exports, { createRoulette })
 }
+__m['tutorial.js'] = exports => {
+const steps = [
+  ['body', 'おまかせ', '「おまかせ」で新しい姿が出ます。今の姿を残すなら「次へ」を押します。',
+    'Get started', 'Tap おまかせ for a random creature, or Next to keep this one.'],
+  ['body', '体を組み合わせる', '「つくる」で上半身と下半身を選びます。「頭 × 体」なら頭だけの交換もできます。',
+    'Mix bodies', 'In つくる, choose the upper (上半身) and lower body (下半身). Try 頭 × 体 to swap just the head.'],
+  ['parts', '翼を変える', '「部位」の「背中」で翼を選びます。次に混ぜても残したい部位は「固定」を押します。',
+    'Pick wings', 'In 部位, change the wings under 背中. Tap 固定 to keep a part when mixing again.'],
+  ['pose', 'ポーズと向き', '「ポーズ」で姿勢を選び、背景をドラッグして回します。ピンチやホイールで拡大できます。',
+    'Pose & turn', 'Pick a pose in ポーズ. Drag the background to rotate. Pinch or scroll to zoom.'],
+  ['save', '保存・シェア', '「保存」で「背景あり」か「背景透過」を選び、画像を確認して保存します。投稿文も編集できます。',
+    'Save & share', 'In 保存, try 背景あり (background) or 背景透過 (transparent). Save the PNG and edit the caption.']
+]
+const tips = {
+  draw: ['もう一度「おまかせ」で引き直せます。前の姿に戻すには左向きの矢印を押します。',
+    'Tap おまかせ again for another creature. Use the undo arrow to go back.'],
+  pair: ['もう片方も選んでみましょう。顔だけを変えたいときは「頭 × 体」を選びます。',
+    'Try the other half too. Switch to 頭 × 体 to change just the head.'],
+  lock: ['固定した部分を変えるには「部位」で「固定中」を押してから「つくる」に戻ります。',
+    'To unlock a part, tap 固定中 in 部位, then return to つくる.'],
+  pinned: ['「背中」の「固定中」を押すと、翼を変えられます。残したいときはそのまま「次へ」。',
+    'Tap 固定中 beside 背中 to unlock the wings, or Next to keep them.'],
+  wing: ['次に混ぜても翼を残すなら「固定」を押します。「素材」では色や質感も変えられます。',
+    'Tap 固定 to keep these wings when mixing again. Try 素材 for colors and textures.'],
+  shape: ['「部位」で変えたい場所を選び、つまみで形を調整します。', 'In 部位, choose a body part and adjust its shape with the sliders.'],
+  coat: ['「素材」で色や質感を選びます。「部位」に戻ると体の形を調整できます。',
+    'Choose colors or textures in 素材. Return to 部位 to change the shape.'],
+  rotate: ['背景をドラッグして横や後ろから見てみましょう。ピンチやホイールで拡大できます。',
+    'Drag the background to see the side or back. Pinch or scroll to zoom.'],
+  angle: ['「保存」には今の向きが反映されます。気に入った角度が決まったら「次へ」。',
+    'The saved image uses this angle. Tap Next when you like the view.'],
+  saved: ['あとで編集を続けるには「保存」でリンクをコピーしておきましょう。',
+    'To edit this creature later, copy its link in 保存.']
+}
+
+function editorURL() {
+  const url = new URL(location.href)
+  if (url.searchParams.has('tutorial')) url.searchParams.delete('tutorial')
+  return url
+}
+
+function createTutorial({ $, tab, roulette, shared, resize }) {
+  const start = $('tourStart'), panel = $('tour'), next = $('tourNext'), back = $('tourBack')
+  const language = $('tourLanguage'), params = new URLSearchParams(location.search)
+  let en = params.get('lang') === 'en', step = 0, hint = ''
+
+  function labels() {
+    panel.lang = start.lang = en ? 'en' : 'ja'
+    start.textContent = en ? 'Guide' : '使い方'
+    language.textContent = en ? '日本語' : 'EN'
+    language.lang = en ? 'ja' : 'en'
+    language.title = en ? '日本語で読む' : 'Read in English'
+    language.setAttribute('aria-label', language.title)
+    back.title = en ? 'Back' : '前へ'
+    back.setAttribute('aria-label', back.title)
+    $('tourEnd').title = en ? 'Close guide' : '使い方を閉じる'
+    $('tourEnd').setAttribute('aria-label', $('tourEnd').title)
+  }
+
+  function render() {
+    const item = steps[step]
+    const simple = step === 2 && $('assembly').hidden
+    panel.dataset.topic = hint === 'coat' ? 'coat' : !step ? 'draw' : simple ? 'shape' : item[0]
+    $('tourStep').textContent = (step + 1) + ' / ' + steps.length
+    $('tourTitle').textContent = hint === 'coat' ? (en ? 'Surface' : '色と質感') :
+      simple ? (en ? 'Reshape' : '形を変える') : item[en ? 3 : 1]
+    const tip = tips[hint] || (simple ? tips.shape : null)
+    $('tourTip').textContent = tip ? tip[en ? 1 : 0] : item[en ? 4 : 2]
+    back.disabled = !step
+    next.textContent = step === steps.length - 1 ? (en ? 'Done' : '完了') : (en ? 'Next' : '次へ')
+    resize()
+  }
+
+  function setStep(index, coat = false) {
+    step = index
+    hint = coat ? 'coat' : ''
+    if (step === 1 && ($('pair-face').disabled || $('pair-base').disabled)) hint = 'lock'
+    if (step === 2 && !coat && !$('assembly').hidden && $('pick-wings').disabled) hint = 'pinned'
+    render()
+    revealTarget()
+  }
+
+  function revealTarget() {
+    const index = step
+    if (!index || hint === 'coat') return
+    const pane = $('tab-' + steps[index][0])
+    const target = [$('pair-face'), $('pick-wings'), $('quadPick').hidden ? $('quick') : $('quadPoses'), $('png')][index - 1]
+    const offset = (pane.querySelector('.bar')?.offsetHeight || 0) + 8
+    const y = pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top
+    const room = pane.clientHeight - offset - target.offsetHeight
+    if (!target.getClientRects().length || y + target.offsetHeight + 4 <= pane.clientHeight) {
+      pane.scrollTop = 0
+    } else {
+      const margin = index === 2 && room < 60 ? 0 : Math.max(0, room / 2)
+      pane.scrollTop = y - offset - margin
+    }
+  }
+
+  function go(index) {
+    if (index === 0) setStep(0)
+    else tab(steps[index][0]) // follow() also handles direct tab selection.
+  }
+
+  function open() {
+    panel.hidden = false
+    start.setAttribute('aria-expanded', 'true')
+    go(0)
+    $('tourTitle').focus({preventScroll:true})
+  }
+  function close() {
+    panel.hidden = true
+    start.setAttribute('aria-expanded', 'false')
+    resize()
+    start.focus({preventScroll:true})
+  }
+  function suggest(index, key) {
+    if (panel.hidden || step !== index || hint === key) return
+    hint = key
+    render()
+  }
+  labels()
+  start.hidden = false
+  start.onclick = () => panel.hidden ? open() : close()
+  $('tourEnd').onclick = close
+  next.onclick = () => step === steps.length - 1 ? close() : go(step + 1)
+  back.onclick = () => { go(step - 1); if (back.disabled) next.focus({preventScroll:true}) }
+  language.onclick = () => { en = !en; labels(); render(); revealTarget() }
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden && !e.defaultPrevented && !roulette.active() && !document.querySelector('dialog[open]')) close()
+  })
+  $('surprise').addEventListener('click', () => { if (roulette.active()) suggest(0, 'draw') })
+  $('pairGrid').addEventListener('click', e => { if (e.target.closest('button')) suggest(1, 'pair') })
+  $('pick-wings').addEventListener('change', () => suggest(2, 'wing'))
+  $('partChoices').addEventListener('click', e => {
+    if (e.target.closest('[data-lock="wings"]')) suggest(2, $('pick-wings').disabled ? 'pinned' : '')
+  })
+  $('tab-pose').addEventListener('click', e => { if (e.target.closest('button')) suggest(3, 'rotate') })
+  $('shot').addEventListener('close', () => suggest(4, 'saved'))
+
+  if (params.get('tutorial') === '1') {
+    try { history.replaceState(history.state, '', editorURL().href) } catch {}
+    if (!shared) open()
+  }
+  return {
+    follow(id) {
+      if (panel.hidden) return
+      const index = {body:1, parts:2, coat:2, pose:3, save:4}[id]
+      setStep(index, id === 'coat')
+    },
+    rotated: () => suggest(3, 'angle')
+  }
+}
+
+Object.assign(exports, { createTutorial, editorURL })
+}
 __m['OrbitControls.js'] = exports => {
 const {
 	EventDispatcher,
@@ -7206,6 +7361,7 @@ Object.assign(exports, { OrbitControls })
 }
 
 ;(async () => {
+const { createTutorial, editorURL } = __req('tutorial.js')
 const { createRoulette } = __req('roulette.js')
 const { adaptable } = __req('pairing.js')
 const { pairControls } = __req('pair-controls.js')
@@ -7280,7 +7436,7 @@ const store = { get: () => { try { return localStorage.getItem('monster-worlds-t
 const fromHash = () => { try {
   if(location.hash==='#shark')return {...first(),...sharkWalker()}
   return decode(/[#&]m=([\w-]+)/.exec(location.hash)?.[1]) } catch { return null } }
-const linkNow = () => { let base = ''; try { base = location.href.split('#')[0] } catch {} return base + '#m=' + encode(state) }
+const linkNow = () => editorURL().href.split('#')[0] + '#m=' + encode(state)
 function keep() {
   const code = encode(state)
   store.set(code)
@@ -7350,10 +7506,10 @@ function movingView(){
   clearTimeout(restoreTimer)
   restoreTimer=setTimeout(()=>{inMotion=false;renderScale(false)},180)
 }
-let orbiting=false
+let tour, orbiting=false
 orbit.addEventListener('start',()=>{orbiting=true})
 orbit.addEventListener('end',()=>{orbiting=false})
-orbit.addEventListener('change',()=>{if(orbiting)movingView()})
+orbit.addEventListener('change',()=>{if(orbiting){movingView();tour?.rotated()}})
 let queued = 0
 function drawStage(){
   queued=0
@@ -7570,7 +7726,8 @@ const longCoil = s => s.w?.id==='snake' && s.e?.spine11 && s.e?.spine23 && s.e?.
 const angleOf = s => isFusion(s.w)?(s.w.base==='horse'?(s.w.wings==='none'?-54:-39):s.w.heads==='three'?(s.w.frame!=='human'&&['snake','fish'].includes(s.w.base)?-31:-19):s.w.frame==='human'?s.w.base==='fish'?-57:s.w.face==='fish'?-39:-24:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
-function fit(draft, view) {
+let fittedDistance = 0
+function fit(draft, view, zoom = 1) {
   if (!lastResult) return
   offsetView()
   const dir = view === null ? cam.position.clone().sub(orbit.target).normalize() : new V().setFromSphericalCoords(1, Math.PI / 2 - (longCoil(state)?.71:state.w?.id==='snake'?.26:isAnimal(state.w)?.108:.05), (view || 22) * Math.PI / 180)
@@ -7586,22 +7743,28 @@ function fit(draft, view) {
     to.position.copy(to.at).addScaledVector(dir,distance)
   }
   if (draft && view === null && to.position.distanceTo(to.at) <= cam.position.distanceTo(orbit.target) * 1.02) return refresh()
-  cam.position.copy(to.position); orbit.target.copy(to.at); orbit.update()
+  fittedDistance = to.position.distanceTo(to.at)
+  cam.position.copy(to.position)
+  if (zoom !== 1) cam.position.sub(to.at).multiplyScalar(zoom).add(to.at)
+  orbit.target.copy(to.at); orbit.update()
   const reach = to.position.distanceTo(to.at); if(!lastResult.pads?.length)floor.scale.setScalar(fixed ? 1.08 / scaleOf(state.w) : state.w?.id==='centaur' ? 1.25*(state.w.barrel??1) : Math.min(1.1, Math.max(.4, reach * .1)))
   refresh()
 }
 let stageWidth=0, stageHeight=0, stageRatio=0
-function resizeStage() {
+function resizeStage(preserveZoom = false) {
   const w = stage.clientWidth, h = stage.clientHeight
   if (!w || !h || (w===stageWidth && h===stageHeight && stageRatio===devicePixelRatio)) return
   stageWidth=w; stageHeight=h; stageRatio=devicePixelRatio
   renderScale(inMotion); gl.setSize(w, h, false); cam.aspect = w / h
   offsetView()
-  if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) fit(false, null)
+  if (lastResult && !poseEdit?.zoomed && !poseEdit?.dragging) {
+    const zoom = preserveZoom && fittedDistance ? cam.position.distanceTo(orbit.target) / fittedDistance : 1
+    fit(false, null, zoom)
+  }
   if(queued)cancelAnimationFrame(queued)
   drawStage()
 }
-new ResizeObserver(resizeStage).observe(stage)
+new ResizeObserver(() => resizeStage()).observe(stage)
 
 let touch = null
 const fingers = new Set()
@@ -8199,6 +8362,7 @@ function tab(id) {
   }
   if (id !== 'pose' && poseEdit?.mode) poseEdit.check.setMode(false)
   if(low())sheet(45)
+  tour?.follow(id)
 }
 for(const [index,t] of TABS.entries()){
   const b=$('t-'+t)
@@ -8400,7 +8564,7 @@ function humanLibrary(){
 }
 try {
   engine=await host.engine(receive)
-  const stored=fromHash()??decode(store.get())
+  const shared=fromHash(), stored=shared??decode(store.get())
   state=stored??{...first(),...presetFusion('griffin')}
   if(!isAnimal(state.w)){
     await humanLibrary()
@@ -8408,6 +8572,7 @@ try {
   }
   $('link').value=linkNow()
   show(); ask(false)
+  tour=createTutorial({ $, tab, roulette, shared, resize: () => resizeStage(true) })
 } catch (e) { console.error(e); $('loading').textContent = W.failed }
 
 })()
