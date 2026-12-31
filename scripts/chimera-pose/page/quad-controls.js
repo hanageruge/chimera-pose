@@ -1,3 +1,4 @@
+import { isFusion, stations } from './fusion.js'
 import { animals, types, isSpecies, isAnimal, dimensions } from './fauna.js'
 import { QUADS, quadLabels, quadRanges, quadTraits, isQuad, natural, natureTypes, natureRanges } from './quad-layout.js'
 import { quadPoses, quadPoseNames } from './quad-poses.js'
@@ -20,6 +21,7 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
   $('goJoints').onclick=()=>pose()
   $('quadReset').onclick=()=>change(()=>{
     const s=get()
+    if(isFusion(s.w)){for(const [key,part] of Object.entries(stations))if(!s.w.locks.includes(key))for(const k of part.knobs)s.w[k]=1;fitPose();return}
     s.w=isSpecies(s.w)?structuredClone(animals[s.w.id].w):{...structuredClone(QUADS[s.w.id].w),...natural(s.w)}; fitPose()
   })
   const items=$('quadNature')
@@ -51,7 +53,12 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
       }
       input.onchange=()=>{fitPose();commit();show();ask(false)}
       $(key in natureRanges?'natureKnobs':'quadSliders').append(el('div',{},el('label',{htmlFor:id,textContent:names[key]}),input,out))
-      inputs.push(v=>{if(key==='ridge')input.parentElement.hidden=!!v.nature; if(!(key in v))return; input.value=Math.round(v[key]*100);update()})
+      inputs.push(v=>{
+        if(isFusion(v)){
+          if(key==='wingScale')input.parentElement.hidden=v.wings==='none'
+          if(key==='reach')input.previousElementSibling.textContent=v.frame==='human'?'腕の長さ':'脚の長さ'
+        }
+        if(key==='ridge')input.parentElement.hidden=!!v.nature; if(!(key in v))return; input.value=Math.round(v[key]*100);update()})
     }
   }
   let poseKey='', options
@@ -97,7 +104,7 @@ export function fourControls({$,el,press,get,change,begin,commit,ask,show,select
     $('natureKnobs').hidden=!v.nature
     for(const b of items.children)press(b,b.dataset.nature===(v.nature||'none'))
     inputs.forEach(f=>f(v))
-    const changed=Object.keys(kind?.knobs??quadRanges).some(k=>v[k]!== (animals[id]??QUADS[id]).w[k])
+    const changed=isFusion(s.w)?Object.keys(kind.knobs).some(k=>v[k]!==1):Object.keys(kind?.knobs??quadRanges).some(k=>v[k]!== (animals[id]??QUADS[id]).w[k])
     $('quadReset').disabled=!changed
     const now=JSON.stringify(s.e??{})
     if(pick.dataset.state!==now || pick.dataset.shape!==JSON.stringify(v) || pick.dataset.id!==id) {

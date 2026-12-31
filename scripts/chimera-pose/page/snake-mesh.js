@@ -158,7 +158,7 @@ function serpent(l,{skin,paint,bones}) {
   }
 }
 
-function crown(l,kit){
+export function crown(l,kit){
   const {bones,skin,paint,teeth}=kit, s=l.w.headScale
   const at=(x,y,z)=>l.points.head.map((v,i)=>v+s*[x,y,z][i])
   const row=([x,y,z,r,b=r])=>[...at(x,y,z),s*r,s*b]

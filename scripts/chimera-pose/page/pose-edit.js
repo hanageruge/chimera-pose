@@ -1,3 +1,4 @@
+import { isFusion, familyKey } from './fusion.js'
 import { isSpecies, reference, types } from './fauna.js'
 // 「関節を動かす」: points on the joints, the axes and the fan of the chosen one, dragging, sliders, saved poses.
 // The numbers and axes come from the engine (joints.js); here they are only shown and changed.
@@ -23,12 +24,12 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   let mode = false, sel = null, active = 0, info = { dots: [], sel: null, follow: {}, pairs: 1 }, shown = [], drag = null, serial = 0, zoomed = false, built = '', seen = null
   const species=()=>isSpecies(state().w)?state().w.id:null
   const four=()=>isQuad(state().w)||!!species()
-  const family=()=>species()??(four()?'quad':'human')
+  const family=()=>isFusion(state().w)?familyKey(state().w):species()??(four()?'quad':'human')
   const savedFamily=x=>x.family??(x.quad?'quad':'human')
-  const describe=key=>key==='coil'&&state().e?.mirror?.[0]?['とぐろを調整する','ほどく','巻く']:species()&&reference(species()).words[key] || W.moves[key]
-  const draggable=id=>species()?Object.hasOwn(reference(species()).handles,id):four()? /^(head|body|tail2|(wrist|elbow|fingers|ankle|knee|toes)[LR])$/.test(id) : DRAGS.test(id)
+  const describe=key=>(key==='coil'||key==='uncoil')&&state().e?.mirror?.[0]?['とぐろを調整する','ほどく','巻く']:species()&&reference(species(),state().w).words[key] || W.moves[key]
+  const draggable=id=>species()?Object.hasOwn(reference(species(),state().w).handles,id):four()? /^(head|body|tail2|(wrist|elbow|fingers|ankle|knee|toes)[LR])$/.test(id) : DRAGS.test(id)
   const titleOf=id=>{
-    if(species())return reference(species()).names[id] ?? id
+    if(species())return reference(species(),state().w).names[id] ?? id
     const [,j,side]=parsed(id)
     return four()?(side?W.side[side]:'')+(W.quadJoint[j]??W.joint[j]):jointName(id)
   }
@@ -148,6 +149,12 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     pick.dataset.key = key
     const group = id => {
       if(species()) {
+        if(species()==='fusion'){
+          if(/^spine/.test(id))return state().w.base==='fish'?'魚の胴':+id.slice(5)<5?'蛇の胴':'とぐろと尾'
+          if(/^(nape|skull|bite)/.test(id))return '追加の頭'
+          if(/^aux/.test(id))return '追加の肢'
+          if(/^(shoulder|elbow|wrist|fingers)/.test(id))return (id.endsWith('L')?'左':'右')+(state().w.frame==='human'?'の腕':'の前脚')
+        }
         if(/^spine/.test(id))return +id.slice(5)<10?'首と胴':+id.slice(5)<30?'とぐろ':'尾'
         if(/^(wing|pec|vent|hip|knee|ankle|toes|talon)/.test(id))return (id.endsWith('L')?'左':'右')+(/wing/.test(id)?'の翼':/^(pec|vent)/.test(id)?'のひれ':'の脚')
         return /^(tail|caudal|dorsal)/.test(id)?'尾と背中':'胴と頭'

@@ -14,7 +14,7 @@ const rust=[.32,.146,.056], honey=[.72,.356,.074], gold=[.96,.566,.115]
 const bone=[.81,.706,.508], cream=[.81,.8,.718], pearl=[.46,.53,.56]
 const barred=[[0,0],[.13,.58],[.37,.93],[.58,1],[.67,.94],[.713,.91],[.766,.85],[.799,.815],[.9,.61],[.97,.34],[1,0]]
 const lance=[[0,0],[.22,.84],[.54,1],[.8,.66],[1,0]]
-function feather(mesh,a,b,w,bind,col,normal=[0,1,0],bar=null,bow=.02,sweep=0){
+export function feather(mesh,a,b,w,bind,col,normal=[0,1,0],bar=null,bow=.02,sweep=0){
   const d=unit(b.map((v,i)=>v-a[i])),u=unit(cross(normal,d)),v=cross(d,u)
   const rows=bar?barred:lance
   let prev
@@ -85,7 +85,7 @@ function skeleton(l,{bones}){
   }
 }
 
-function wing(l,{skin,paint},s){
+export function wing(l,{skin,paint},s){
   const p=l.points,f=s===1?'L':'R',w=l.span
   const ids=['wing','wingElbow','wingWrist','wingTip'].map(k=>k+f)
   const [A,B,C,D]=ids,[a,b,c,d]=ids.map(k=>p[k])
@@ -176,7 +176,7 @@ function foot(l,{paint,skin,bones},s){
   }
 }
 
-function face(l,kit){
+export function face(l,kit){
   const {skin,paint,bones}=kit,p=l.points,S=l.headScale, beak=l.beak
   const pt=(x,y,z)=>add(p.head,x*S,y*S,z*S)
   const bill=([y,z,r,h])=>[...pt(0,y,.111+(z-.111)*beak),r*S,(h??r)*S]

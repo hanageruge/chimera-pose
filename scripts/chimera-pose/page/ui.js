@@ -1,3 +1,5 @@
+import { fusionControls } from './fusion-controls.js'
+import { isFusion, children, labelChild, title as fusionTitle, unlocked } from './fusion.js'
 import { animals, isAnimal, isSpecies, variations } from './fauna.js'
 import { isQuad, QUADS, quadVariants, natureTypes } from './quad-layout.js'
 import { fourControls } from './quad-controls.js'
@@ -169,6 +171,7 @@ function setMatrices(r, M, lift) {
   r.group.position.y = lift; r.group.updateMatrixWorld()
 }
 /** Shows what belongs to the look. The hide is never put on a skin that was not made for it (its cover is in the shape). */
+const mainEyes=(p,w)=>w?.heads==='three'?p.subarray(0,p.length/3):p
 function dress() {
   const hidden = state.k === 'hide', fits = hidden === !!geoHide, bare = skinRig.meshes.shown, s = skinRig.meshes.skin, lid = skinRig.meshes.lids, e = eyeRig.meshes.eyes
   boneRig.group.visible = !hidden || !fits
@@ -272,7 +275,7 @@ function receive(m) {
     if (m.geo.teeth) mesh(skinRig, 'teeth', m.geo.teeth, material.teeth)
     if (skinRig.meshes.teeth) skinRig.meshes.teeth.userData.there = !!m.geo.teeth
     mesh(eyeRig, 'eyes', m.geo.eyes, material.eyes)
-    material.hide.setSockets(m.geo.eyes.P,m.geo.skin?.P)
+    material.hide.setSockets(mainEyes(m.geo.eyes.P,state.w),m.geo.skin?.P)
     haveKey = m.key
   }
   // a live answer has no new samples or box: the last ones stay, and so does the floor
@@ -283,21 +286,21 @@ function receive(m) {
   const lift = m.air - floorY
   setMatrices(boneRig, m.matrices, lift); setMatrices(eyeRig, m.matrices, lift)
   eyesNow = m.eyes
-  floor.visible=!longCoil(state) && state.w?.id!=='fish' && !(state.w?.id==='bird' && m.air>0)
+  floor.visible=state.w?.base!=='fish' && state.w?.base!=='snake' && !longCoil(state) && state.w?.id!=='fish' && !(state.w?.id==='bird' && m.air>0)
   floor.material=m.pads?animalFloor:plainFloor
   if(m.pads) {
     let x=0,z=0
     m.pads.forEach(([px,py,pz],i)=>{
       const gap=Math.max(0,py+lift)
-      pads[i].set(px,pz,1/(1+gap*11),(state.w?.id==='trike'?.233:.152)+gap*.28)
+      pads[i].set(px,pz,1/(1+gap*11),((state.w?.id==='trike'||state.w?.frame==='trike')?.233:.152)+gap*.28)
       x+=px*.25;z+=pz*.25
     })
     const radius=Math.max(...m.pads.map(([a,,c])=>Math.hypot(a-x,c-z)))
     floor.position.set(x,-.002,z)
-    floor.scale.setScalar(radius+(state.w?.id==='trike'?.43:.32))
+    floor.scale.setScalar(radius+((state.w?.id==='trike'||state.w?.frame==='trike')?.43:.32))
   }
   if (m.key.endsWith('+')) setMatrices(skinRig, m.matrices, lift) // a quick draft leaves the skin as it was until the finger lifts
-  const view = state.p + state.x + (state.w?.id ?? '') + (longCoil(state)?'wide':''), turn = view !== fitted && poses.get(state.p)
+  const view = state.p + state.x + (isFusion(state.w)?[state.w.frame,state.w.heads,state.w.base].join('.'):(state.w?.id ?? '')) + (longCoil(state)?'wide':''), turn = view !== fitted && poses.get(state.p)
   fitted = view
   dress()
   // Pose-only replies keep the same part colours and structural loads.
@@ -305,7 +308,7 @@ function receive(m) {
   // while joints are moved the camera stays put, so that the point under the finger does not run away
   if (turn || !(live || job.drag || poseEdit.mode)) { poseEdit.unzoom(); fit(job.draft, turn ? (state.w ? angleOf(state) : turn.view ?? 0) : null) }
   poseEdit.result(m, job)
-  $('loading').hidden = true; $('mutate').disabled = false
+  $('loading').hidden = true; $('mutate').disabled = isFusion(state.w)&&!unlocked(state.w).ready
   pending = { draft: job.draft, at: job.at, ms: m.ms }
   if (wanted) send(); else idle()
 }
@@ -340,7 +343,7 @@ function place(dir) {
 }
 // In the extended poses the tail runs directly away from the front camera.
 const longCoil = s => s.w?.id==='snake' && s.e?.spine11 && s.e?.spine23 && s.e?.spine34
-const angleOf = s => longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
+const angleOf = s => isFusion(s.w)?(s.w.frame==='human'?s.w.base==='fish'?-57:-24:s.w.heads==='three'?-22:s.w.wings==='none'?-52:-34):longCoil(s) ? (s.e?.mirror?.[0]?-38:38) : ({bird:-26,snake:-31,fish:-61,wolf:-56,trike:-54,alien:-18,burrow:-21,centaur:-59,minotaur:-26,dwarf:-31,titan:-31,zombie:-37,ghost:-25,mutant:-18})[s.w?.id]??-49
 const isSized = () => ['dwarf','titan','giant'].includes(state.w?.id)
 $('fixedScale').onchange = ()=>fit(false,-31)
 function fit(draft, view) {
@@ -612,6 +615,7 @@ const preset = id => {
 }
 const showFour = fourControls({ $,el,press,get:()=>state,change,begin,commit,ask,show,
   select:id=>change(()=>{state=preset(id)}),pose:()=>poseEdit.check.setMode(true) })
+const showFusion = fusionControls({$,el,press,get:()=>state,set:s=>{state=s},change,announce:msg=>card(msg)})
 const roll = () => Math.floor(Math.random() * 2147483646)+1
 $('species').replaceChildren(...Object.keys(SPECIES).map(id => {
   const b = el('button', { type:'button', textContent:W.races[id], title:W.shapes[id], onclick:()=>change(()=>{ state=preset(id) }) })
@@ -643,8 +647,8 @@ function showLineage() {
   for(const b of $('animalTabs').children) b.hidden=hybrid(w)&&b.dataset.tab==='tail'
   if(hybrid(w)&&animalTab==='tail'){ animalTab='head';buildPicks() }
   for(const b of document.querySelectorAll('[data-set^="feet.kind"]')) b.closest('.limbrow').hidden=hybrid(w)
-  $('traits').textContent = id && !w.generation ? W.shapes[id] : W.tipLine
-  $('lineName').textContent = W.lineage(W.races[id],w?.generation)
+  $('traits').textContent = isFusion(w)?'':id && !w.generation ? W.shapes[id] : W.tipLine
+  $('lineName').textContent = W.lineage(isFusion(w)?fusionTitle(w):W.races[id],w?.generation)
   const pitch = Math.round((state.e?.chest?.[0] || 0)+(state.e?.loin?.[0] || 0))
   $('pitch').max = Math.min(45,5+Math.round(45*60/68*(state.r.lumbar?.count||5)/5))
   $('pitch').value = pitch; $('pitchOut').textContent = pitch+'°'
@@ -674,10 +678,12 @@ let batch = null, serial = 0
 function newBatch() {
   if (!lastResult) return
   const nonce = roll(), id = ++serial
-  const labels = [...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
+  const pool=isFusion(state.w)?children(state,nonce):null
+  if(pool&&!pool.length){card('固定を外すか、変異の種類を変えてください。');return}
+  const labels = pool?pool.map(s=>labelChild(state,s,W)):[...(isSpecies(state.w)?variations(state.w):isQuad(state.w)?quadVariants:W.traits)]
   if(hybrid(state.w)) [labels[6],labels[8]]=state.w.id==='centaur'?W.horseTraits:W.mistTraits
   const kids = labels.map((trait, slot) => {
-    const s = offspring(state, slot, nonce)
+    const s = pool?pool[slot]:offspring(state,slot,nonce)
     s.r = tidy(s.r)
     const img = el('img', {alt:''})
     const b = el('button', {type:'button', disabled:true, onclick:()=>{
@@ -696,8 +702,8 @@ function nextChild(id) {
   if (!batch || id!==batch.id || !brood.open) return
   if (batch.parent!==snap()) { brood.close(); return }
   const i = batch.i
-  $('progress').textContent = W.progress(i)
-  if (i===9) { $('shuffle').disabled = false; return }
+  $('progress').textContent = i===batch.kids.length?W.progress(9):'候補を作成中　'+i+' / '+batch.kids.length
+  if (i===batch.kids.length) { $('shuffle').disabled = false; return }
   if (busy || wanted) { requestAnimationFrame(()=>nextChild(id)); return }
   const {s} = batch.kids[i]
   engine.post({type:'job', id:'child/'+id+'/'+i, sex:s.x, recipe:{format:FORMAT,...s.r}, w:s.w,
@@ -727,13 +733,16 @@ function thumbnail(m,s) {
     }
     if (s.k!=='bones') mesh(trial,'skin',d.skin,hidden?material.hide:material.veil)
     if (hidden) {
+      material.hide.setHide(HIDES[s.c],s.w?.nature??s.t,s.w?.id)
+      material.lids.setHide(HIDES[s.c],s.w?.nature??s.t,s.w?.id)
+      material.eyes.setEyes(IRIS[s.r.eyes?.iris??'amber'],PUPILS.indexOf(s.r.eyes?.kind??'slit'),s.w?.id)
       const layer = layerOf(s)
       for(const [key,mat] of [['paint',material.paint],['nature',naturalMaterials[d.natureKind]],['shown',naturalMaterials[d.natureKind] ?? material.horn],['teeth',material.teeth],['lids',material.lids],[layer,material.hide]]) if(d[key]) mesh(trial,key,d[key],mat)
-      material.hide.setSockets(d.eyes.P,d.skin?.P)
+      material.hide.setSockets(mainEyes(d.eyes.P,s.w),d.skin?.P)
     }
     if (hidden && !d.socket || s.r.eyes?.show!==0) mesh(trial,'eyes',d.eyes,material.eyes)
     trial.group.visible=true; setMatrices(trial,m.matrices,0)
-    const c=new T.PerspectiveCamera(30,w/h,.03,100), dir=cam.position.clone().sub(orbit.target).normalize()
+    const c=new T.PerspectiveCamera(30,w/h,.03,100), dir=isFusion(s.w)?new T.Vector3().setFromSphericalCoords(1,Math.PI/2-.16,angleOf(s)*Math.PI/180):cam.position.clone().sub(orbit.target).normalize()
     frame(c,dir,m.samples,0,w,h,.91)
     const data=new Uint8Array(w*h*4)
     gl.setRenderTarget(rt); gl.render(scene,c); gl.readRenderTargetPixels(rt,0,0,w,h,data)
@@ -747,7 +756,8 @@ function thumbnail(m,s) {
     trial.meshes={}
     ;[skinRig.group,boneRig.group,eyeRig.group,floor].forEach((x,j)=>{x.visible=visible[j]})
     gl.setRenderTarget(prev); rt.dispose()
-    if(eyeRig.meshes.eyes) material.hide.setSockets(eyeRig.meshes.eyes.geometry.attributes.position.array,skinRig.meshes.skin?.geometry.attributes.position.array)
+    dress()
+    if(eyeRig.meshes.eyes) material.hide.setSockets(mainEyes(eyeRig.meshes.eyes.geometry.attributes.position.array,state.w),skinRig.meshes.skin?.geometry.attributes.position.array)
   }
 }
 $('mutate').onclick = $('shuffle').onclick = newBatch
@@ -793,6 +803,7 @@ function showParts() {
 $('surprise').onclick = () => {
   // from 100000 up, seeds may draw animal parts
   const seed = 100000 + Math.floor(Math.random() * 900000)
+  if(isFusion(state.w)&&!unlocked(state.w).ready){card('固定を外すか、変異の種類を変えてください。');return}
   if(isAnimal(state.w)) change(()=>{state=offspring(state,seed%9,seed)})
   else change(() => { state.r = tidy(randomRecipe(seed)); if (state.w) { delete state.e; delete state.w } })
   const b = $('surprise'); b.classList.remove('rolled'); void b.offsetWidth; b.classList.add('rolled') // the dice tumble again on every press
@@ -846,6 +857,7 @@ function show() {
   }
   showLineage()
   showFour()
+  showFusion(W)
   poseEdit?.show()
   for (const u of knobs) u()
   for (const u of picks) u()

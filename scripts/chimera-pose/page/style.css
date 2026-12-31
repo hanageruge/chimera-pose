@@ -231,3 +231,31 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 #quadPoses {grid-template-columns:repeat(3,minmax(0,1fr))}
 #quadPoses button { min-height:48px }
 #quadPick #goJoints { width:100%; margin:12px 0 0; font-size:.94rem }
+
+/* Part exchange and fixed modules */
+.chimeraCards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 7px}
+.chimeraCards button {min-width:0;overflow:hidden;flex-direction:column;gap:0;padding:0;background:#1e222b;font-size:.86rem}
+.chimeraCards img {display:block;width:100%;height:auto;pointer-events:none}
+.chimeraCards span {padding:6px 0;line-height:1.25}
+.chimeraCards [aria-pressed=true],.choosePart .pin[aria-pressed=true] {box-shadow:inset 0 0 0 1px #eea87e;background:#412d25;border-color:#eea87e;color:#ffcea9}
+.formSwitch,.mutationLine {display:flex;gap:7px;margin:0 0 9px}
+.formSwitch button {flex:1;font-size:.84rem;min-height:44px;gap:8px}
+.formSwitch button::after {content:'＋';color:#f1b296}
+.formSwitch button[aria-expanded=true]::after {content:'−'}
+#assembly .bar {margin:10px 0 6px}
+#assembly h2 {text-align:left}
+#assembly select,#mutationTools select {height:44px;-webkit-appearance:none;appearance:none;padding-right:26px;
+  background-image:linear-gradient(45deg,transparent 50%,#e9dcc0 50%),linear-gradient(135deg,#e9dcc0 50%,transparent 50%);
+  background-position:right 15px center,right 10px center;background-size:5px 5px;background-repeat:no-repeat}
+#assembly select:disabled {opacity:.63}
+#assembly .pin {font-weight:500}
+#traits:empty {display:none}
+#releasePins,.choosePart button {font-size:.84rem;min-height:44px;padding:0 7px}
+.choosePart {display:grid;align-items:center;grid-template-columns:4.7em minmax(0,1fr) 4.5em;gap:7px;margin-bottom:6px;font-size:.86rem}
+.choosePart select,.mutationLine select {margin:0;min-width:0;font-size:1rem}
+#mutationTools {min-width:0;flex:0 0 42%}
+.mutationLine {align-items:center;margin-top:12px}
+.mutationLine .breed {min-width:0;padding:0 5px;gap:5px}
+#mutationNote.warning {color:#ffc28d}
+#offspring span {white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.25}
+@media(max-width:375px) { .chimeraCards button,.formSwitch button {font-size:.78rem} #mutationTools:not([hidden])+.breed svg {display:none} .mutationLine .breed {font-size:.86rem} }

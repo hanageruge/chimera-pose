@@ -1,3 +1,4 @@
+import { isFusion, readFusion, children } from './fusion.js'
 import { isSpecies, isAnimal, dimensions, variant } from './fauna.js'
 // Each preset is a normal, editable recipe plus a joint pose. No special pose solver.
 import { isQuad, quadTraits, quadChild, natural } from './quad-layout.js'
@@ -83,6 +84,7 @@ export const SPECIES = {
 }
 export function readWild(w) {
   if (!w || !Number.isInteger(w.seed) || w.seed < 1 || w.seed > 2147483647 || (!isSpecies(w)&&!Number.isFinite(w.ridge))) return
+  if(isFusion(w))return readFusion(w)
   const safe = wild(isAnimal(w) || Object.hasOwn(SPECIES, w.id) ? w.id : '', w.seed, Math.max(0, Math.min(2, isSpecies(w)?1:w.ridge)), Number.isSafeInteger(w.generation) && w.generation > 0 ? w.generation : 0)
   if (isSpecies(w)) Object.assign(safe,dimensions(w))
   if (isQuad(w)) Object.assign(safe,quadTraits(w),natural(w))
@@ -94,6 +96,7 @@ export function readWild(w) {
 }
 // Vary a few related traits at a time. Retain the parent's pose, finish, skin colour and all unselected traits.
 export function offspring(parent, slot, nonce) {
+  if (isFusion(parent.w)) {const pool=children(parent,nonce);return pool[slot%pool.length]??parent}
   if (isSpecies(parent.w)) return variant(parent,slot,nonce)
   if (isQuad(parent.w)) return quadChild(parent,slot,nonce)
   const child = JSON.parse(JSON.stringify(parent)), q = parseRecipe(child.r)

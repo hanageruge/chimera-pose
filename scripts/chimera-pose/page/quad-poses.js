@@ -19,7 +19,9 @@ function step(layout, pose, drop, contacts) {
     // The shoulder chain has already been pitched by the chest. Level
     // each planted pad and give the airborne ones their own toe angle.
     const a = e[id]
-    a[0] = Math.min(75, Math.max(-55, a[0] + pitch - (i < 2 ? pose.chest?.[0] ?? 0 : 0)))
+    // A preset and the same pose loaded from a link must agree exactly.
+    const level = a[0] + pitch - (i < 2 ? pose.chest?.[0] ?? 0 : 0)
+    a[0] = Math.min(75, Math.max(-55, Math.round(level * 10) / 10))
   }
   return e
 }

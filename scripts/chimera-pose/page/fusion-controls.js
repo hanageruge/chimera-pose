@@ -1,0 +1,108 @@
+import { isFusion, stations, options, exchange, retainPose, readFusion, presetFusion, locks, mutationModes, unlocked, breedId } from './fusion.js'
+
+export function fusionControls({$,el,press,get,set,change,announce}) {
+  const box=$('assembly'),fields=$('partChoices'),drawers=$('moreForms'),original=$('baseForms')
+  const toggle=(b,wrap,open)=>{wrap.hidden=!open;b.setAttribute('aria-expanded',String(open))}
+  const more=$('moreChimeras')
+  more.onclick=()=>toggle(more,drawers,drawers.hidden)
+  const other=$('otherForms')
+  other.onclick=()=>toggle(other,original,original.hidden)
+  for(const b of document.querySelectorAll('[data-fusion]')){
+    const id=b.dataset.fusion
+    b.onclick=()=>change(()=>{
+      const current=get()
+      set({x:current.x,s:current.s,o:1,p:'pose/stand',...presetFusion(id)})
+      if(isFusion(current.w)&&current.w.locks.length)announce('原型を選び直したので、固定を解除しました。')
+      toggle(other,original,false)
+    })
+  }
+  const fixed=(k)=>el('button',{type:'button',className:'pin',onclick:()=>change(()=>{
+    const w=get().w
+    w.locks=w.locks.includes(k)?w.locks.filter(x=>x!==k):[...w.locks,k]
+    get().w=readFusion(w)
+  })})
+  const controls=[]
+  for(const [key,label] of Object.entries(locks)){
+    const pin=fixed(key)
+    pin.dataset.lock=key
+    const row=el('div',{className:'choosePart'})
+    const name='pick-'+key
+    const input=key==='skin'?el('button',{type:'button',id:name,onclick:()=>{
+      if(get().k!=='hide')change(()=>{get().k='hide'})
+      if($('skinMenu').getClientRects().length){
+        if($('skinMenu').getAttribute('aria-expanded')!=='true')$('skinMenu').click()
+        $('skinMenu').focus()
+      }else{
+        const current=$('surface').querySelector('[aria-pressed=true]')
+        current?.focus()
+        announce('左の色と右の質感を選べます。')
+      }
+    }}):el('select',{id:name,onchange:ev=>{
+      const current=get(),w=exchange(current.w,key,ev.target.value)
+      if(!w)return
+      change(()=>set(retainPose(current,w)))
+      announce('')
+      if(key==='frame'&&current.w.base!==w.base)announce('胴体に合わせて下半身を「'+stations.base.choices[w.base]+'」に変更しました。')
+    }})
+    input.dataset.slot=key
+    row.append(el('label',{htmlFor:name,textContent:label}),input,pin)
+    fields.append(row)
+    controls.push((s,words)=>{
+      const w=s.w,locked=w.locks.includes(key)
+      press(pin,locked)
+      pin.textContent=locked?'固定中':'固定'
+      pin.setAttribute('aria-label',label+(locked?'の固定を解除':'を固定'))
+      if(key==='skin'){
+        input.textContent=words.hides[s.c]+'・'+words.surfaces[s.t??'scales']
+        input.disabled=locked
+        return
+      }
+      const choices=options(w,key)
+      if(input.dataset.choices!==choices.join()){
+        input.dataset.choices=choices.join()
+        input.replaceChildren(...choices.map(v=>el('option',{value:v,textContent:stations[key].choices[v]})))
+      }
+      input.value=w[key]
+      input.disabled=locked
+      for(const op of input.options)op.disabled=!locked&&op.value!==w[key]&&!exchange(w,key,op.value)
+      for(const k of stations[key].knobs){
+        const slider=$('shape-'+k)
+        if(slider)slider.disabled=locked
+      }
+    })
+  }
+  $('releasePins').onclick=()=>change(()=>{get().w={...get().w,locks:[]}})
+  const mode=$('mutationMode')
+  mode.replaceChildren(...Object.entries(mutationModes).map(([value,textContent])=>el('option',{value,textContent})))
+  mode.onchange=()=>change(()=>{get().w={...get().w,mode:mode.value}})
+  const hints={
+    all:'骨格、部位、体形、外皮を組み合わせます。',
+    size:'同じ部位を保って長さや太さを変えます。',
+    parts:'頭、胴体、下半身、翼の組み合わせを変えます。',
+    bones:'頭の数、追加の腕や脚、翼の組み合わせを変えます。',
+    skin:'姿勢と形を保って外皮の色や質感を変えます。'
+  }
+  let prior=false
+  return words=>{
+    const s=get(),w=s.w,on=isFusion(w)
+    if(on!==prior)toggle(other,original,!on)
+    prior=on
+    other.hidden=box.hidden=$('mutationNote').hidden=$('mutationTools').hidden=!on
+    $('mutate').querySelector('small').textContent=on?'最大9体':'× 9'
+    for(const b of document.querySelectorAll('[data-fusion]'))press(b,on&&b.dataset.fusion===breedId(w))
+    const skinLocked=on&&w.locks.includes('skin')
+    for(const id of ['surface','hides'])for(const button of $(id).children)button.disabled=skinLocked
+    $('skinMenu').disabled=skinLocked
+    $('shuffle').textContent=on?'もう一度':words.again
+    if(!on){$('surprise').disabled=false;return}
+    controls.forEach(f=>f(s,words))
+    $('releasePins').disabled=!w.locks.length
+    $('quadReset').disabled=Object.entries(stations).every(([k,v])=>w.locks.includes(k)||v.knobs.every(d=>w[d]===1))
+    mode.value=w.mode
+    const ready=unlocked(w).ready
+    $('mutationNote').textContent=ready?hints[w.mode]+' 固定した部位はそのままです。':'変更できる部位がありません。固定を外すか変異の種類を変えてください。'
+    $('mutationNote').classList.toggle('warning',!ready)
+    $('surprise').disabled=!ready
+    $('mutate').disabled=!ready
+  }
+}

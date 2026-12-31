@@ -182,7 +182,7 @@ function limb(l,rear) {
 function coatMesh(l,skin,rib,front,hind) {
   const {dino:d,girth:g,points:p,layer,ridge} = l
   const step=d?.022:.017
-  const half=Math.ceil((d?.708:.39)*Math.max(1,g)/step)+3
+  const half=Math.ceil(((d||l.heavy)?.708:.39)*Math.max(1,g)/step)+3
   const x0=-half*step,z0=rib.lo-3*step
   const nx=2*half+1,nz=Math.ceil((rib.hi-z0)/step)+4
   const ny=Math.ceil(Math.max(front.top,hind.top,p.head[1]+.5,p.chest[1]+.51)/step)+3
@@ -373,7 +373,7 @@ function nail(skin,id,at,side,r) {
 }
 
 function paws(l,{skin,bones}) {
-  const {dino:d,points:p,footY:y}=l
+  const {dino,points:p,footY:y}=l,d=l.heavy??dino
   for(const id of ['fingersL','fingersR','toesL','toesR']){
     const at=p[id],front=id.startsWith('fingers')
     const count=d?3:4, scale=Math.sqrt(l.girth)*(front?(d?1.045:1.13):1)
@@ -433,7 +433,8 @@ function plume(l,{skin,bones}) {
 }
 
 export function quadBody(layout,kit) {
-  const rib=trunk(layout),front=limb(layout,false),hind=limb(layout,true)
+  const legs=layout.heavy===undefined?layout:{...layout,dino:layout.heavy}
+  const rib=trunk(layout),front=limb(legs,false),hind=limb(legs,true)
   const roots=coatMesh(layout,kit.skin,rib,front,hind)
   spine(layout,kit.bones,rib)
   paws(layout,kit)

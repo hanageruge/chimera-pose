@@ -148,7 +148,7 @@ function flank(l,kit) {
 
 // Rigid upper jaw and a separate mobile lower arch, joined by a dark
 // expandable cheek/web at the gape. Each tooth is an original swept blade.
-function jaws(kit,p,at,h){
+export function jaws(kit,p,at,h){
   const {skin,paint,teeth,bones}=kit
   const row=profile([[-.057,0,-.199,-.199],[.049,.244,-.08,-.325],[.176,.305,-.092,-.362],
     [.288,.308,-.171,-.368],[.484,.264,-.204,-.36],[.63,.203,-.206,-.337],

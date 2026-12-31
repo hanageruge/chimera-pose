@@ -1,4 +1,6 @@
 // Models with their own joint graph. Shape data in links is always numeric.
+import { isFusion, knobs, readFusion } from './fusion.js'
+import { plan as fusion } from './fusion-plan.js'
 import { isQuad } from './quad-layout.js'
 import { plan as bird } from './bird-plan.js'
 import { plan as snake } from './snake-plan.js'
@@ -18,6 +20,7 @@ export const types = {
 export const isSpecies = w=>Object.hasOwn(types,w?.id)
 export const isAnimal = w=>isQuad(w)||isSpecies(w)
 export function dimensions(w) {
+  if(isFusion(w))return readFusion(w)
   const out={}
   for (const k of Object.keys(types[w.id].knobs))
     out[k]=Number.isFinite(w[k])?Math.max(.75,Math.min(1.25,w[k])):1
@@ -25,8 +28,14 @@ export function dimensions(w) {
 }
 export const animals=Object.fromEntries(Object.entries(types).map(([id,{seed,c,t}])=>
   [id,{r:{},w:{id,seed,generation:0,ridge:1,...dimensions({id})},c,...(t?{t}:{}),k:'hide'}]))
+types.fusion={plan:fusion,title:'キメラ',knobs,hint:'大きな点を引くと、付け根から連動します。重なる点は関節の一覧からも選べます。',action:'合体した体を動かす'}
+let recent, latest
 const defaults=new Map()
-export function reference(id){
+export function reference(id,w){
+  if(id==='fusion'){
+    if(w!==recent){recent=w;latest=fusion(w)}
+    return latest
+  }
   if(!defaults.has(id))defaults.set(id,types[id].plan(animals[id].w))
   return defaults.get(id)
 }

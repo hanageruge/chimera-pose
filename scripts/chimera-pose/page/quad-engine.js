@@ -10,7 +10,8 @@ import { sculpt as fish } from './fish-mesh.js'
 import { sculpt as snake } from './snake-mesh.js'
 import { quadChains, quadSolve } from './quad-rig.js'
 
-const sculptors={bird,fish,snake}
+import { sculpt as fusion } from './fusion-mesh.js'
+const sculptors={bird,fish,snake,fusion}
 const quadMounts={
   head:['neck','head','head'],tail:['body','tail0','tail'],
   foreL:['chest','shoulderL','leg'],foreR:['chest','shoulderR','leg'],
@@ -41,13 +42,14 @@ export function quadEngine(normals,posed) {
   let last, start
   function makeQuad(layout,animals,key,reflect) {
     const kit=quadKit(layout)
+    if(layout.kind==='fusion')layout.mirrorCoil=reflect
     if(layout.kind) sculptors[layout.kind](layout,kit)
     else {
       quadBody(layout,kit)
       quadHead(layout,kit,animals)
       if(layout.nature) quadNature(layout,kit)
     }
-    if(reflect) reflectCoil(layout,kit)
+    if(reflect&&layout.kind==='snake') reflectCoil(layout,kit)
     const geo={socket:true,natureKind:layout.nature}
     for(const name of ['bones','skin','eyes','teeth','shown','nature','paint']) {
       if(kit[name].P.length)geo[name]=kit[name].finish(normals)
@@ -62,9 +64,9 @@ export function quadEngine(normals,posed) {
     return {key,geo,report,eyes:kit.eyeList}
   }
   return (job,animals)=>{
-    const reflect=job.w.id==='snake' && !!job.e?.mirror?.[0]
+    const reflect=(job.w.id==='snake'||job.w.base==='snake') && !!job.e?.mirror?.[0]
     // Link decoding normalizes the same fields in a different insertion order.
-    const shape=JSON.stringify([Object.keys(job.w).sort().map(k=>[k,job.w[k]]),job.layer,reflect])
+    const shape=JSON.stringify([Object.keys(job.w).filter(k=>!['locks','mode','generation'].includes(k)).sort().map(k=>[k,job.w[k]]),job.layer,reflect])
     const key='animal'+shape+job.look+(job.look!=='bones'?'+':'')
     const layout=last?.key===shape?last.layout:animalLayout(job.w,job.layer)
     const m=last?.key===shape?last:{...makeQuad(layout,animals,shape,reflect),layout}
@@ -89,16 +91,18 @@ export function quadEngine(normals,posed) {
     }
     const part=new Uint8Array(proxyCount), side=new Uint8Array(proxyCount), load=new Int16Array(proxyCount).fill(-1)
     for(let i=0;i<proxyCount;i++){part[i]=B.part[i*5];side[i]=B.side[i*5]}
-    const h=layout.ids.indexOf('head')*16
-    const transform=([x,y,z],t)=>[0,1,2].map(i=>matrices[h+i]*x+matrices[h+i+4]*y+matrices[h+i+8]*z+t*matrices[h+i+12])
-    const eyes=m.eyes.map(eye=>({at:transform(eye.at,1),look:transform(eye.look,0),r:eye.r}))
+    const transform=([x,y,z],t,joint='head')=>{
+      const h=layout.ids.indexOf(joint)*16
+      return [0,1,2].map(i=>matrices[h+i]*x+matrices[h+i+4]*y+matrices[h+i+8]*z+t*matrices[h+i+12])
+    }
+    const eyes=m.eyes.map(eye=>({at:transform(eye.at,1,eye.joint),look:transform(eye.look,0,eye.joint),r:eye.r}))
     const out={type:'result',id:job.id,key,matrices,report:m.report,box:job.live?null:box,air:0,samples,part,side,load,proxyCount,eyes}
     // Project the forefoot, not the hinge, onto the stage for a contact shadow.
-    if(layout.kind==='fish')out.air=.24
+    if(layout.kind==='fish'||job.w.base==='fish')out.air=.24
     if(layout.kind==='bird' && (Math.abs(edit.body?.[0]??0)>5 || (edit.wingL?.[0]??0)>22))out.air=.28
-    if(!layout.kind)out.pads=['fingersL','fingersR','toesL','toesR'].map(id=>{
+    if(!layout.kind||layout.beast)out.pads=['fingersL','fingersR','toesL','toesR'].map(id=>{
       const i=layout.ids.indexOf(id)
-      return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*layout.footY)
+      return dots[i].at.map((x,k)=>x+matrices[16*i+8+k]*(layout.dino?.065:.05)-matrices[16*i+4+k]*(layout.beast??layout).footY)
     })
     if(job.have!==key)out.geo={...m.geo,hide:job.look==='hide'}
     if(job.drag)out.edit=edit

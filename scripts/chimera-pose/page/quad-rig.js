@@ -16,7 +16,7 @@ export const quadChains = [
   ])
 ]
 
-function controls(id, dino) {
+export function controls(id, dino) {
   const j = joint(id), left = id.endsWith('L')
   const turn = left ? Y : NY
   const range = (key, axis, lo, hi, weight = 1) => ({ key, axis, lo, hi, weight })
@@ -165,10 +165,18 @@ function pull(nodes, { id, to, limits = true, floor = 0 }, edit, origin) {
       free = active
     }
     if (!free.length) break
-    const gain = 14 / Math.max(14, ...free.map(c => Math.abs(c.step)))
-    for (const { n, i, lo, hi, step } of free) n.a[i] = clamp(n.a[i] + gain * step, lo, hi)
-    update()
-    const residual = target.distanceToSquared(tip.at)
+    // At a nearly straight joint the full linear step can overshoot the
+    // target. Backtrack from the same angles, never from the rejected pose.
+    let gain = 14 / Math.max(14, ...free.map(c => Math.abs(c.step)))
+    let residual=Infinity
+    for(const c of free)c.initial=c.n.a[c.i]
+    for(let trial=0;trial<(origin?7:1);trial++){
+      for(const {n,i,lo,hi,step,initial} of free)n.a[i]=clamp(initial+gain*step,lo,hi)
+      update()
+      residual=target.distanceToSquared(tip.at)
+      if(residual<error)break
+      gain*=.5
+    }
     if (residual < error) { error = residual; best = cols.map(c => c.n.a[c.i]) }
     else break
   }
