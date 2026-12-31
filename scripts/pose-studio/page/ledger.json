@@ -1,0 +1,829 @@
+{
+ "assets": {
+  "body": {
+   "title": "MakeHuman の体と骨組み",
+   "author": "MakeHuman Community / Data Collection AB, Joel Palmius, Jonas Hauquier",
+   "license": "CC0-1.0",
+   "status": "approved_no_credit",
+   "evidence": "https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md",
+   "checked": "2026-12-28",
+   "sources": {
+    "mpfb2/3dobjs/base.obj": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    "mpfb2/rigs/standard/rig.default.json": "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797",
+    "mpfb2/rigs/standard/weights.default.json": "c3df45e2f2165663b483b7fa3dfed6f1bd5e2dd48d8825308de1a8453a88b111",
+    "mpfb2/targets/macrodetails/asian-female-young.target.gz": "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d",
+    "mpfb2/targets/macrodetails/universal-female-young-averagemuscle-averageweight.target.gz": "30046c85a461249824548d5319d74c16392842a1ee00ca9a4485ea3eeb06e2e8",
+    "mpfb2/targets/macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions.target.gz": "e23ce571fde4469264a520c5631f19b8a75f20a2bb0a56d315ca7fbeb683d19f",
+    "mpfb2/targets/expression/units/asian/mouth-corner-puller.target.gz": "d881bb8feda2637bdaef2c7d7c6bed12f0be5914949e5a2cb9b06a583af412c0",
+    "mpfb2/targets/expression/units/asian/eyebrows-left-inner-up.target.gz": "bcbc99d31303df7855734d74dde0c1625e3a301dcdd9392d6b407616fd7679a8",
+    "mpfb2/targets/expression/units/asian/eyebrows-right-inner-up.target.gz": "b5da946cba48308969c3f63a5d590e1ad5c0c47975b92f485b63526d42c2df92",
+    "mpfb2/targets/head/head-round.target.gz": "9c5661568155231f4c5f13b0d332c09b0c27452cafc02f5685ff4d7c69010f50",
+    "mpfb2/targets/chin/chin-prominent-decr.target.gz": "4ed14cb51e7ea7b3ecd469a537733924353c683f3cfe545be182d18a220dcb4e",
+    "mpfb2/targets/cheek/l-cheek-volume-incr.target.gz": "75bf330b96d0036c46f779ed003782c7380c77dd06c14fd80f1fa20a5093fee1",
+    "mpfb2/targets/cheek/r-cheek-volume-incr.target.gz": "4df3e61e843c2d3381ef534e90d347b6b8ea763428d69eba8ef2ed5ab0affb8c",
+    "mpfb2/targets/macrodetails/asian-male-young.target.gz": "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7",
+    "mpfb2/targets/macrodetails/universal-male-young-averagemuscle-averageweight.target.gz": "e814651195c53971503d9823d6841216718a561951ef064f81d132297f4fa494"
+   }
+  },
+  "pose/stand": {
+   "title": "ポーズ「直立」",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "status": "approved_no_credit",
+   "evidence": "scripts/pose-studio/page/pose.js (joint angles written by hand)",
+   "checked": "2026-12-28"
+  },
+  "pose/oneleg": {
+   "title": "ポーズ「片脚立ち」",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "status": "approved_no_credit",
+   "evidence": "scripts/pose-studio/page/pose.js (joint angles written by hand)",
+   "checked": "2026-12-28"
+  },
+  "pose/armsup": {
+   "title": "ポーズ「両腕挙上」",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "status": "approved_no_credit",
+   "evidence": "scripts/pose-studio/page/pose.js (joint angles written by hand)",
+   "checked": "2026-12-28"
+  },
+  "pose/squat": {
+   "title": "ポーズ「スクワット」",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "status": "approved_no_credit",
+   "evidence": "scripts/pose-studio/page/pose.js (joint angles written by hand)",
+   "checked": "2026-12-28"
+  },
+  "pose/lunge": {
+   "title": "ポーズ「ランジ」",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "status": "approved_no_credit",
+   "evidence": "scripts/pose-studio/page/pose.js (joint angles written by hand)",
+   "checked": "2026-12-28"
+  },
+  "bones": {
+   "title": "Blender Studio の全身の骨格（Human Base Meshes 1.4.1）",
+   "author": "Paul Kotelevets, Blender Studio",
+   "license": "CC0-1.0",
+   "status": "approved_no_credit",
+   "evidence": "https://download.blender.org/demo/asset-bundles/human-base-meshes/",
+   "checked": "2026-12-28",
+   "note": "The licence CC0 is written in the .blend file, in the asset data of \"Skeleton - Realistic\".",
+   "sources": {
+    "human_base_meshes_bundle.blend": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137"
+   }
+  },
+  "pose/1": {
+   "title": "ポーズ「走る」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "run01.bvh",
+   "bvh_sha256": "b8f33a0c035f84cff8f533064159dc324be5f55db5b5c950ee4d5be1e375ea8b",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/2": {
+   "title": "ポーズ「逆立ち」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "gym01.bvh",
+   "bvh_sha256": "f8fef24e862128c0edb7df78b9953c8dde23e8b3cc82cfc656caa566b8150311",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/3": {
+   "title": "ポーズ「踏み込んで腕を伸ばす」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "fight01.bvh",
+   "bvh_sha256": "f96fa84e11095a44977e90ec88b05d2c4db4a9f6d8468639ff7db89661fc00e3",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/4": {
+   "title": "ポーズ「高く蹴る」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "fight04.bvh",
+   "bvh_sha256": "71627671968741bf59aa27278d0485ef76df504afd4963e8f21eb1bda78716b0",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/5": {
+   "title": "ポーズ「ボクシングの構え」",
+   "status": "approved_no_credit",
+   "author": "gpedroso",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses05.html",
+   "checked": "2026-12-29",
+   "file": "gpedroso_boxing.bvh",
+   "bvh_sha256": "7decea798d05196fe3c32765c9abe9c750ca93bd47b96c31a1adfb69ba9935c1",
+   "pack_sha256": "0370c49154f00ccd7a170b8f67edfcd42ad3d0fc4ca560f35d5ed08e2d78110f",
+   "licence_in_meta": null
+  },
+  "pose/6": {
+   "title": "ポーズ「腕立て伏せ」",
+   "status": "approved_no_credit",
+   "author": "Elvaerwyn",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "elvs_pushups_1.bvh",
+   "bvh_sha256": "7dedf6fc76d97c8919ebb624633aa1f6666170e6de32a6fa413ad8ff92a38b28",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/8": {
+   "title": "ポーズ「テニスのサーブ」",
+   "status": "approved_no_credit",
+   "author": "joachip",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "joachip_tennis_serve.bvh",
+   "bvh_sha256": "d607d597c9f2f4677ab8c41f5df1277ddafdfa4af38503f7a7e57cda4cf3d2de",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/9": {
+   "title": "ポーズ「テニスのサーブ（振りかぶり）」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_tennis_serve_wind-up.bvh",
+   "bvh_sha256": "eba1011e2cf52d17271037b0e8e50057c00b3b8b8ad957689035ae55120ffba1",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": "CC0"
+  },
+  "pose/10": {
+   "title": "ポーズ「テニスのボレー」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_tennis_forehand_volley.bvh",
+   "bvh_sha256": "7c787277d4ca36f2634fb2e071a58d284e4a93050d59390e9cae4e74c35ce967",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": "CC0"
+  },
+  "pose/11": {
+   "title": "ポーズ「テニスの両手バックハンド」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_tennis_two-handed_backhand.bvh",
+   "bvh_sha256": "cf5a6217448e37495c66777baff733fb3cd4a7013641b87f2da024f55cdd1d5e",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": "CC0"
+  },
+  "pose/12": {
+   "title": "ポーズ「クロール」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_freestyle01.bvh",
+   "bvh_sha256": "374dc20ff1647d17857fd70de3bb6ad5cc95f28cfb6ead75784c0ffe61e0c8ce",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": "CC0"
+  },
+  "pose/13": {
+   "title": "ポーズ「自転車に乗る」",
+   "status": "approved_no_credit",
+   "author": "Henny",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "henny_cyclist_normal.bvh",
+   "bvh_sha256": "3e4ba0a5094e7c9819a38014ec82a7b6b3658a5b8b9ca045687cdb22ee21fb60",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/14": {
+   "title": "ポーズ「自転車に乗る（体を起こす）」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_cyclist01.bvh",
+   "bvh_sha256": "4dc493d73b2e6f163fd93defdee82590ce5e16822c92f460f8b393e7805e38bc",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": "CC0"
+  },
+  "pose/15": {
+   "title": "ポーズ「自転車に乗る（前傾）」",
+   "status": "approved_no_credit",
+   "author": "Henny",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "henny_pose_for_a_race_bicycle.bvh",
+   "bvh_sha256": "a137f8d138f9e89a5501919e7e75b775d79276210ee798c6dac70c7d495bd2cc",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/16": {
+   "title": "ポーズ「前に踏み出して押す」",
+   "status": "approved_no_credit",
+   "author": "culturalibre",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+   "checked": "2026-12-29",
+   "file": "culturalibre_wizard_with_sceptre_3.bvh",
+   "bvh_sha256": "0b4d1ad8931108e4f4d0fbb38288e69206548ac0b57c57aa881186e8d8191352",
+   "pack_sha256": "a2e58319715d314cfe554255335240ed99b09d3144303a94ce9587ad5ac0c92b",
+   "licence_in_meta": "CC0"
+  },
+  "pose/17": {
+   "title": "ポーズ「坂で重い物を押す」",
+   "status": "approved_no_credit",
+   "author": "jjones",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+   "checked": "2026-12-29",
+   "file": "jjones_sisyphus.bvh",
+   "bvh_sha256": "84d42e690f4ba1f73779b5fb637ace4fc81c9ddc45162adae1d9a9a407ccc1ea",
+   "pack_sha256": "a2e58319715d314cfe554255335240ed99b09d3144303a94ce9587ad5ac0c92b",
+   "licence_in_meta": null
+  },
+  "pose/18": {
+   "title": "ポーズ「片手を突き上げる」",
+   "status": "approved_no_credit",
+   "author": "culturalibre",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses05.html",
+   "checked": "2026-12-29",
+   "file": "culturalibre_warhammer_01.bvh",
+   "bvh_sha256": "0cb78cd521cf444d830557928b751c9ac44e3ea3237df2a4626c7df42e4f9d69",
+   "pack_sha256": "0370c49154f00ccd7a170b8f67edfcd42ad3d0fc4ca560f35d5ed08e2d78110f",
+   "licence_in_meta": "CC-0"
+  },
+  "pose/19": {
+   "title": "ポーズ「コブラのポーズ」",
+   "status": "approved_no_credit",
+   "author": "Elvaerwyn",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "elvs_yoga_cobra_pose_1.bvh",
+   "bvh_sha256": "0e862c64b866b851ce5bf26c0a9a8d9ba6db7307eb3fe12197fdde7b33b86f3a",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/20": {
+   "title": "ポーズ「星のポーズ」",
+   "status": "approved_no_credit",
+   "author": "Elvaerwyn",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+   "checked": "2026-12-29",
+   "file": "elvs_yoga_star_pose_1.bvh",
+   "bvh_sha256": "bd33330b3f6bb5ab34178b82011466d684ae0e5b16a9eb4f654763937f168630",
+   "pack_sha256": "2ed179f1837f4ec405074084b616d2678aec337d9538e26e5b5d1261c7fba163",
+   "licence_in_meta": null
+  },
+  "pose/22": {
+   "title": "ポーズ「片脚で立って反る」",
+   "status": "approved_no_credit",
+   "author": "sohh",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "sohh_posing5.bvh",
+   "bvh_sha256": "eacee668d09154cf8ccc257e8482bfa3d37a5668b1ed34d0f255cb71046ad78f",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": null
+  },
+  "pose/23": {
+   "title": "ポーズ「床に座る」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "sit01.bvh",
+   "bvh_sha256": "aacc0b532b0bf96a7b50d457ddfcf575a91cd42777082970329076a7e3937dee",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/25": {
+   "title": "ポーズ「いすに座る」",
+   "status": "approved_no_credit",
+   "author": "sweetan008",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "sweetan008_sitting-pose.bvh",
+   "bvh_sha256": "9033768cfcdcbae33eb3a083a0bdaf015a8dff916cb0886f2a3674db43289748",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC0"
+  },
+  "pose/26": {
+   "title": "ポーズ「いすに座る（ひざに手）」",
+   "status": "approved_no_credit",
+   "author": "Anrico",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "anrico_sitting02.bvh",
+   "bvh_sha256": "43a500ab8a953df9ba27fd492f564470b91af14e61788131d4b9493182ad0ae8",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC0"
+  },
+  "pose/27": {
+   "title": "ポーズ「いすに座って考える」",
+   "status": "approved_no_credit",
+   "author": "Anrico",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "anrico_sitting04.bvh",
+   "bvh_sha256": "2f4ed4d8a91cb1b77e040e7ba435e70f6e926bbbc902f56317a5d066dababfae",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC0"
+  },
+  "pose/28": {
+   "title": "ポーズ「いすに座る（脚を開く）」",
+   "status": "approved_no_credit",
+   "author": "Anrico",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "anrico_sitting07.bvh",
+   "bvh_sha256": "48aa1c55a9af0fd9d6543f0d4e1b24e5362b7be9a89431a6b790bbc89aff3cae",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC0"
+  },
+  "pose/29": {
+   "title": "ポーズ「いすに座って話す」",
+   "status": "approved_no_credit",
+   "author": "Anrico",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "anrico_sitting10.bvh",
+   "bvh_sha256": "7323349fe5a9eb54f2183b1d93f37689e0b327b5f68d23fdb5afa09f4fc25dc3",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC0"
+  },
+  "pose/30": {
+   "title": "ポーズ「いすに浅く座る」",
+   "status": "approved_no_credit",
+   "author": "milkman",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "milkman_sit_01a.bvh",
+   "bvh_sha256": "5b484c3747bb323f941466dd0d5d659aad73ffa26147913819e0ba2754a7b367",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC-0"
+  },
+  "pose/32": {
+   "title": "ポーズ「ブランコに乗る」",
+   "status": "approved_no_credit",
+   "author": "milkman",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "milkman_swinging_01.bvh",
+   "bvh_sha256": "89197a6ec85ba61d338253ae2524eeb047d31e2a269989c979dc67ada3a96a0b",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": "CC-0"
+  },
+  "pose/33": {
+   "title": "ポーズ「床に座って頭を抱える」",
+   "status": "approved_no_credit",
+   "author": "Elvaerwyn",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+   "checked": "2026-12-29",
+   "file": "elvs_what_have_i_done.bvh",
+   "bvh_sha256": "1a37036ec15931134f0e59443c3817e3cd8741ac47b51fa01421c065088492f3",
+   "pack_sha256": "67b1d14923adda85f371f81e1c529fcd058f975d0bf93848838e1a3860705b7d",
+   "licence_in_meta": null
+  },
+  "pose/34": {
+   "title": "ポーズ「床に伏せる」",
+   "status": "approved_no_credit",
+   "author": "DredNicolson",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+   "checked": "2026-12-29",
+   "file": "drednicolson_prostrate.bvh",
+   "bvh_sha256": "033ad6f7ae0dcd40f9e6ff0deaedd9cfcab72b2ece2ec3242d97c87973c053ad",
+   "pack_sha256": "a2e58319715d314cfe554255335240ed99b09d3144303a94ce9587ad5ac0c92b",
+   "licence_in_meta": "CC0"
+  },
+  "pose/35": {
+   "title": "ポーズ「座ってギターを弾く」",
+   "status": "approved_no_credit",
+   "author": "Mindfront",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+   "checked": "2026-12-29",
+   "file": "mindfront_playing_guitar.bvh",
+   "bvh_sha256": "d6506c189d6163ee4a7a563b2c17358c4930e10f6011af47099a90f5ae28c06d",
+   "pack_sha256": "a2e58319715d314cfe554255335240ed99b09d3144303a94ce9587ad5ac0c92b",
+   "licence_in_meta": "CC0"
+  },
+  "pose/36": {
+   "title": "ポーズ「歩く」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "standing03.bvh",
+   "bvh_sha256": "98fed04a704661500b4d057cf3516f92b350e5e0ab78b8bace5423051784651b",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/37": {
+   "title": "ポーズ「楽に立つ」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "standing04.bvh",
+   "bvh_sha256": "d6d9b48b60bab8c1952bd84552cf863b7c2f8ef4ca6d07814cad1d6ee1929375",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/38": {
+   "title": "ポーズ「台に片足をのせる」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "standing06.bvh",
+   "bvh_sha256": "24ba9515ca819fda92190778290cc1699498dd8a388928bb7f3e71e794216cd8",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/39": {
+   "title": "ポーズ「横に腕を伸ばす」",
+   "status": "approved_no_credit",
+   "author": "makehuman_system",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+   "checked": "2026-12-29",
+   "file": "standing05.bvh",
+   "bvh_sha256": "cf3dacf0daf3ab793b3b912f26307bfc320685f88579362be54eb17cbae24f5a",
+   "pack_sha256": "c4675523714854d86b2fc1315bae152646254b0badfce8e9ad0cf624d9ef5689",
+   "licence_in_meta": "CC0"
+  },
+  "pose/40": {
+   "title": "ポーズ「片脚に体重をかけて立つ」",
+   "status": "approved_no_credit",
+   "author": "blindsaypatten",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "blindsaypatten_david.bvh",
+   "bvh_sha256": "152aa96fdcdb545d5f71a0d06cfd2f174a1725233bea37edb13d29d9e3cabad5",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": null
+  },
+  "pose/41": {
+   "title": "ポーズ「腰に手を当てる」",
+   "status": "approved_no_credit",
+   "author": "DredNicolson",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "drednicolson_arms_akimbo.bvh",
+   "bvh_sha256": "53d73abd4e8d6387c3f09f11fcb723f902859a9040487d79d0247c8b0f683935",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": "CC0"
+  },
+  "pose/42": {
+   "title": "ポーズ「腕を広げて立つ」",
+   "status": "approved_no_credit",
+   "author": "Elvaerwyn",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "elvs_epic_haute_couture_1.bvh",
+   "bvh_sha256": "3b0ddf9786f9172bba603815b74c539053affac24b85c149437b5ce4e5a4a93e",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": null
+  },
+  "pose/44": {
+   "title": "ポーズ「立って話す」",
+   "status": "approved_no_credit",
+   "author": "Mindfront",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "mindfront_standing_holding_wine_glass.bvh",
+   "bvh_sha256": "d4876b6649cea874647e34546cdcfa03127d6ed53064a57d8cfc59ad0777f447",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": "CC0"
+  },
+  "pose/45": {
+   "title": "ポーズ「頭に手を当てる」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_pd_fashion01.bvh",
+   "bvh_sha256": "6178398dd019373a737a34766d756bee118f6418ace1459d0bc09e085886a0ff",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": "CC0"
+  },
+  "pose/46": {
+   "title": "ポーズ「両手を前に出して断る」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_pd_fashion02.bvh",
+   "bvh_sha256": "39f81c0ce6f23b35a2467b29cfb33a1c584cfe3abc6e0d9c40b3913781012330",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": "CC0"
+  },
+  "pose/47": {
+   "title": "ポーズ「片手を上げて合図する」",
+   "status": "approved_no_credit",
+   "author": "punkduck",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "punkduck_train_departure.bvh",
+   "bvh_sha256": "cbd96b57731e2538c755cdf5c3aac4c9cf050dcdd7bd7405de81e1a48e6486e1",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": "CC0"
+  },
+  "pose/48": {
+   "title": "ポーズ「片脚を曲げて立つ」",
+   "status": "approved_no_credit",
+   "author": "sohh",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "sohh_posing4.bvh",
+   "bvh_sha256": "5b6d7b7a262fdc0e42fe6cfa9305e1888d3d0702ae61ea5038924c38e0135d0d",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": null
+  },
+  "pose/49": {
+   "title": "ポーズ「台に寄りかかる」",
+   "status": "approved_no_credit",
+   "author": "jjones",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+   "checked": "2026-12-29",
+   "file": "jjones_leaning_on_counter_hands_folded.bvh",
+   "bvh_sha256": "69b898cc6ec867ba81e76925db98b536619c573c27280c66a09247fedfaaf247",
+   "pack_sha256": "9ea09bab67c99fecf35d149fcb295c2cfa998167053aad2bab566d9053a8acf8",
+   "licence_in_meta": null
+  },
+  "pose/50": {
+   "title": "ポーズ「両腕を上げる」",
+   "status": "approved_no_credit",
+   "author": "spreadcore",
+   "license": "CC0-1.0",
+   "evidence": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+   "checked": "2026-12-29",
+   "file": "spreadcore_arms_up_pose_001.bvh",
+   "bvh_sha256": "34f52cd2bbd8129587bf1c264545954f0dd062ea1a1e0419bf22c72d2a43bbc9",
+   "pack_sha256": "a2e58319715d314cfe554255335240ed99b09d3144303a94ce9587ad5ac0c92b",
+   "licence_in_meta": null
+  },
+  "pose/51": {
+   "title": "ポーズ「肩の屈曲」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/52": {
+   "title": "ポーズ「肩の外転」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/53": {
+   "title": "ポーズ「肩の伸展」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/54": {
+   "title": "ポーズ「肩の水平屈曲」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/55": {
+   "title": "ポーズ「肩の内旋（外転90°）」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/56": {
+   "title": "ポーズ「肩の外旋（外転90°）」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/57": {
+   "title": "ポーズ「手を頭の後ろへ」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/58": {
+   "title": "ポーズ「手を背中へ」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/59": {
+   "title": "ポーズ「ひじの最大屈曲」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/60": {
+   "title": "ポーズ「前腕の回内」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/61": {
+   "title": "ポーズ「前腕の回外」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/62": {
+   "title": "ポーズ「股関節の屈曲」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/63": {
+   "title": "ポーズ「股関節の伸展」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/64": {
+   "title": "ポーズ「股関節の外転」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/65": {
+   "title": "ポーズ「股関節の内旋」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/66": {
+   "title": "ポーズ「股関節の外旋」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/68": {
+   "title": "ポーズ「足関節の背屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/69": {
+   "title": "ポーズ「足関節の底屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/70": {
+   "title": "ポーズ「体幹の前屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/71": {
+   "title": "ポーズ「体幹の後屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/72": {
+   "title": "ポーズ「体幹の側屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/73": {
+   "title": "ポーズ「体幹の回旋」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/74": {
+   "title": "ポーズ「首の前屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/75": {
+   "title": "ポーズ「首の後屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/76": {
+   "title": "ポーズ「首の側屈」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  },
+  "pose/77": {
+   "title": "ポーズ「首の回旋」",
+   "status": "approved_no_credit",
+   "author": "JINTAI 3D",
+   "license": "own work",
+   "evidence": "scripts/pose-studio/poses/moves.mjs (joint angles written by hand)",
+   "checked": "2026-12-29"
+  }
+ }
+}

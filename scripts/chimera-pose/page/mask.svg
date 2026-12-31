@@ -1,0 +1,16 @@
+<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+<defs>
+<radialGradient id="sky" cx=".45" cy=".27" r=".88"><stop stop-color="#364550"/><stop offset="1" stop-color="#0d0e12"/></radialGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="0.35" y2="1"><stop stop-color="#ffe3b8"/><stop offset=".48" stop-color="#ffac77"/><stop offset="1" stop-color="#e35439"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H256V256H0z"/>
+<g id="half">
+<path fill="url(#metal)" d="M128 78Q107 76 90 91Q50 66 48 23Q21 79 66 114L48 113L61 144L73 152L88 193L111 202L128 222Z"/>
+<path fill="#f9d5ab" d="M48 23Q35 81 90 99L90 91Q50 66 48 23"/>
+<path fill="#1d222c" d="M69 117Q101 125 117 152Q79 163 69 117M102 171L120 180L118 193L111 186Z"/>
+<path fill="#9effdf" d="M78 128Q96 133 109 148Q88 150 78 128"/>
+<path fill="#1d222a" d="M89 132L95 152L98 139Z"/>
+<path fill="#9d3523" fill-opacity=".62" d="M72 152L104 197L111 202L88 193Z"/>
+</g><use href="#half" transform="translate(256) scale(-1 1)"/>
+<path fill="#351d21" d="M128 93L141 112L128 139L115 112Z"/><path fill="#81ffe0" d="M128 101L134 112L128 127L122 112Z"/>
+</svg>

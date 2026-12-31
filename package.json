@@ -1,0 +1,20 @@
+{
+ "name": "chimera-pose",
+ "private": true,
+ "version": "0.1.0",
+ "description": "3D creature creator and pose editor based on Karada Pose",
+ "type": "module",
+ "engines": {
+  "node": ">=22"
+ },
+ "scripts": {
+  "build": "node scripts/chimera-pose/build-page.mjs",
+  "test": "npm run build && node --test --test-concurrency=1 scripts/chimera-pose/support.test.mjs scripts/chimera-pose/test/*.test.mjs"
+ },
+ "dependencies": {
+  "three": "0.159.0"
+ },
+ "devDependencies": {
+  "playwright": "1.66.1"
+ }
+}

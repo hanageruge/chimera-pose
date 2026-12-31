@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171c">
+<title>Chimera Pose</title>
+<meta name="description" content="Chimera Pose は頭、下顎骨、首、鎖骨、肋骨などの骨の大きさと本数を変えて、3Dの骨格からモンスターを作るページ。見本やおまかせから選び、つまみで調整し、ポーズを付けて画像にする。支える骨が太くなる計算も入る。暗い背景に骨色と朱色。Monster skeleton maker, 3D character creator, poser.">
+<!--install-->
+<!--style-->
+<header>
+  <h1 data-t="title"></h1>
+  <button id="skinMenu" aria-controls="surface hides" aria-expanded="false" hidden><i></i><span data-t="skinMenu"></span></button>
+  <div class="seg" id="sex" role="group"></div>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="view"></canvas>
+    <p id="loading" role="status">読み込んでいます…</p>
+    <div id="over">
+      <div id="top">
+        <button id="support" type="button" role="switch"><i></i><span data-t="support"></span></button>
+        <div class="seg" id="look" role="group"></div>
+      </div>
+      <div class="seg" id="surface" role="group" hidden></div>
+      <div class="swatches" id="hides" role="group" hidden></div>
+      <div id="notes">
+        <div id="legend" hidden><span data-t="legend"></span><b></b><div id="marks"></div></div>
+        <p id="cannot" role="status" hidden></p>
+      </div>
+    </div>
+    <p id="card" role="status" hidden></p>
+    <div id="tools">
+      <button id="whole" type="button" data-t="whole"></button><span></span><button id="redo" type="button"></button><button id="undo" type="button"></button>
+      <button id="surprise" type="button" class="main">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 8.5h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span data-t="surprise"></span>
+      </button>
+    </div>
+    <p id="disclaimer" data-t="disclaimer"></p>
+    <i id="busy" hidden></i>
+  </section>
+  <aside>
+    <div id="grip" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+    <nav role="tablist" id="tabs"></nav>
+    <section id="tab-body" role="tabpanel">
+      <div id="home">
+        <div class="stockRow"><h2 data-t="stockTitle"></h2><span id="lineName"></span></div>
+        <div class="grid" id="species"></div>
+        <p id="traits"></p>
+        <div id="hoofControls" hidden>
+          <label><span data-t="stride"></span><input id="stride" type="range" min="-1" max="1" step=".05"><output for="stride" id="strideOut"></output></label>
+          <label><span data-t="barrel"></span><input id="barrel" type="range" min=".8" max="1.4" step=".05"><output for="barrel" id="barrelOut"></output></label>
+        </div>
+        <label class="check" id="sizeRow" hidden><input id="fixedScale" type="checkbox"><span data-t="fixedScale"></span><span id="scaleNum"></span></label>
+        <button id="mutate" class="breed" type="button" disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2c0 12 16 8 16 20M20 2c0 12-16 8-16 20M6 6h12M6 18h12M9 9h6M9 15h6"/></svg><span data-t="birth"></span><small>× 9</small></button>
+        <p class="small" id="formHint" hidden></p>
+        <details id="wildTools">
+          <summary data-t="lineTitle"></summary>
+          <label><span data-t="pitch"></span><input type="range" id="pitch" min="0" max="45" step="1"><output id="pitchOut" for="pitch"></output></label>
+          <label><span data-t="sprout"></span><input type="range" id="ridge" min="0" max="2" step=".05"><output id="ridgeOut" for="ridge"></output></label>
+          <button type="button" id="rollShape" data-t="reroll"></button>
+        </details>
+        <h2 data-t="animalTitle"></h2>
+        <div class="seg wideseg" id="animalTabs" role="group"></div>
+        <div id="animalPick"></div>
+        <h2 data-t="samplesTitle"></h2>
+        <div class="grid" id="samples"></div>
+        <div class="row"><button id="restore" type="button" data-t="restore"></button></div>
+        <h2 data-t="partsTitle"></h2>
+        <div class="grid" id="parts"></div>
+        <p class="small" data-t="partsHint"></p>
+      </div>
+      <div id="detail" hidden>
+        <div class="bar"><button id="back" type="button"></button><h2 id="partName"></h2><button id="resetPart" type="button" data-t="resetPart"></button></div>
+        <label class="check" id="linkedRow"><input type="checkbox" id="linked" checked><span data-t="linked"></span></label>
+        <p class="note" id="partLoad" hidden></p>
+        <div id="knobs"></div>
+      </div>
+      <p class="note" id="neck" hidden></p>
+      <details id="how">
+        <summary data-t="how"></summary>
+        <div id="howText"></div>
+        <label class="knob reserve"><span class="name" data-t="reserve"></span><output id="sOut"></output><input id="s" type="range" min="1" max="3" step="0.1" value="2"></label>
+        <p class="small" data-t="reserveNote"></p>
+        <p class="small" id="mass"></p>
+        <p class="small" data-t="credits"></p>
+        <p class="small" data-t="animalSource"></p>
+      </details>
+    </section>
+    <section id="tab-pose" role="tabpanel" hidden>
+      <div class="seg wideseg" id="poseMode" role="group"></div>
+      <div id="joints" hidden></div>
+      <div id="posePick">
+      <h2 data-t="quickTitle"></h2>
+      <div class="grid" id="quick"></div>
+      <h2 id="allTitle"></h2>
+      <input id="search" type="search" autocomplete="off" enterkeyhint="search">
+      <p class="small" id="found" role="status"></p>
+      <div class="grid two" id="list"></div>
+      <button id="moreRows" type="button" class="wide" data-t="more_" hidden></button>
+      </div>
+    </section>
+    <section id="tab-save" role="tabpanel" hidden>
+      <button type="button" class="wide main" id="png" data-t="savePng"></button>
+      <button type="button" class="wide" id="pngClear" data-t="savePngClear"></button>
+      <button type="button" class="wide" id="copy" data-t="copy"></button>
+      <p class="small" id="copied" role="status"></p>
+      <label class="field"><span data-t="linkLabel"></span><input id="link" type="text" readonly></label>
+      <div class="row"><button type="button" id="depth" data-t="depth"></button><button type="button" id="edge" data-t="edge"></button></div>
+      <p class="small" data-t="guideNote"></p>
+      <p class="small" data-t="saveNote"></p>
+    </section>
+  </aside>
+</main>
+<dialog id="breed" aria-labelledby="breedTitle">
+  <div class="stockRow"><h2 id="breedTitle" data-t="chooseChild"></h2><button type="button" id="return" data-t="closeLine"></button></div>
+  <div class="grid" id="offspring"></div>
+  <div class="stockRow"><span id="progress" role="status"></span><button type="button" id="shuffle" data-t="again"></button></div>
+</dialog>
+<div id="shot" hidden role="dialog" aria-modal="true">
+  <img id="shotImg" alt="">
+  <p data-t="imageHint"></p>
+  <div class="row"><a id="shotDown" class="button main" download="chimera-pose.png" data-t="download"></a><button type="button" id="shotShare" data-t="share" hidden></button><button type="button" id="shotClose" data-t="close"></button></div>
+</div>
+<!--script-->
+</html>

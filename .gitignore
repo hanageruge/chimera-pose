@@ -1,0 +1,7 @@
+node_modules/
+out/
+.DS_Store
+.env*
+*.log
+test-results/
+playwright-report/

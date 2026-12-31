@@ -1,0 +1,122 @@
+{
+ "heads": {
+  "deer": [
+   {
+    "id": "fcc69841-d8be-4103-be0f-143e374c9ce6",
+    "title": "White-tailed Deer: Skull and Mandible",
+    "page": "https://3d.si.edu/object/3d/white-tailed-deer-skull-and-mandible:fcc69841-d8be-4103-be0f-143e374c9ce6",
+    "licence": "CC0-1.0",
+    "file": "PALDEERSKULL-150k-1024-low.glb",
+    "sha256": "ffd3cb185df9d12a6e0ada282843eb1837be1694a97fb3d9067da9a4c5813fb2",
+    "changes": "skull and mandible placed as in the scene file, mandible closed by 9.5 degrees; surfaces that cannot be seen from outside removed; turned, pitched 30 degrees; scaled (0.0012 m per scan unit); simplified (skull 11496, jaw 4000 triangles); 16-bit places"
+   },
+   {
+    "id": "fcc69841-d8be-4103-be0f-143e374c9ce6",
+    "title": "White-tailed Deer: Skull and Mandible",
+    "page": "https://3d.si.edu/object/3d/white-tailed-deer-skull-and-mandible:fcc69841-d8be-4103-be0f-143e374c9ce6",
+    "licence": "CC0-1.0",
+    "file": "PALDEERMANDIBLE-150k-1024-low.glb",
+    "sha256": "74fc21aa139559c042eef731fa0865d488b5658c792719be5d657daa0f566b8f",
+    "changes": "skull and mandible placed as in the scene file, mandible closed by 9.5 degrees; surfaces that cannot be seen from outside removed; turned, pitched 30 degrees; scaled (0.0012 m per scan unit); simplified (skull 11496, jaw 4000 triangles); 16-bit places"
+   }
+  ],
+  "mandrill": [
+   {
+    "id": "83efaccc-2462-4306-a52c-14d2115976db",
+    "title": "Mandrillus sphinx: Cranium",
+    "page": "https://3d.si.edu/object/3d/mandrillus-sphinx-cranium:83efaccc-2462-4306-a52c-14d2115976db",
+    "licence": "CC0-1.0",
+    "file": "USNM283109_cranium_-600_dec-150k-1024-low.glb",
+    "sha256": "2a87b5584361a0cdca84e3c65cedfbb8196ce18222c2a35eba560ec6bfbf20a1",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 22 degrees; scaled (0.00138 m per scan unit); simplified (skull 10979, jaw 4185 triangles); 16-bit places"
+   },
+   {
+    "id": "b3025963-15a0-424d-a9b8-d484a50ae92b",
+    "title": "Mandrillus sphinx: Mandible",
+    "page": "https://3d.si.edu/object/3d/mandrillus-sphinx-mandible:b3025963-15a0-424d-a9b8-d484a50ae92b",
+    "licence": "CC0-1.0",
+    "file": "USNM283109_mandible_-200_dec-150k-1024-low.glb",
+    "sha256": "4fbaf2e0a48fccf055a1375f7aab821ed11979859468fdb41416894ae8a7b7a4",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 22 degrees; scaled (0.00138 m per scan unit); simplified (skull 10979, jaw 4185 triangles); 16-bit places"
+   }
+  ],
+  "baboon": [
+   {
+    "id": "916c9e0f-c129-49d2-92e0-8d6cf34146e2",
+    "title": "Papio anubis: Cranium",
+    "page": "https://3d.si.edu/object/3d/papio-anubis-cranium:916c9e0f-c129-49d2-92e0-8d6cf34146e2",
+    "licence": "CC0-1.0",
+    "file": "USNM162899_cranium_-400_dec-150k-1024-low.glb",
+    "sha256": "7b703d6fe74c87309ecd86d7bed86c6e134e2c9003657de477a766f4911fbd75",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00146 m per scan unit); simplified (skull 10980, jaw 4200 triangles); 16-bit places"
+   },
+   {
+    "id": "63b49a14-71d5-4092-abfa-37ba3dc15813",
+    "title": "Papio anubis: Mandible",
+    "page": "https://3d.si.edu/object/3d/papio-anubis-mandible:63b49a14-71d5-4092-abfa-37ba3dc15813",
+    "licence": "CC0-1.0",
+    "file": "USNM162899_mandible_-400-150k-1024-low.glb",
+    "sha256": "6a6868a838a5c6e83b905f8c783e19bf9429b990786cd759cfd9820583917bdb",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00146 m per scan unit); simplified (skull 10980, jaw 4200 triangles); 16-bit places"
+   }
+  ],
+  "gorilla": [
+   {
+    "id": "9d8f7fb5-d119-4216-bdfb-b464ada07314",
+    "title": "Gorilla gorilla gorilla: Cranium",
+    "page": "https://3d.si.edu/object/3d/gorilla-gorilla-gorilla-cranium:9d8f7fb5-d119-4216-bdfb-b464ada07314",
+    "licence": "CC0-1.0",
+    "file": "USNM297857_Cranium_-800_dec-150k-1024-low.glb",
+    "sha256": "e547501e417845d0fbadc00130a54358fc2fd62a1a81fc564d302b4278ab1e34",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00118 m per scan unit); simplified (skull 10965, jaw 4199 triangles); 16-bit places"
+   },
+   {
+    "id": "a1d56668-6708-4b42-85ef-65af4797f2c6",
+    "title": "Gorilla gorilla gorilla: Mandible",
+    "page": "https://3d.si.edu/object/3d/gorilla-gorilla-gorilla-mandible:a1d56668-6708-4b42-85ef-65af4797f2c6",
+    "licence": "CC0-1.0",
+    "file": "USNM297857_Mandible_-500-150k-1024-low.glb",
+    "sha256": "de8d3126081c844268707a5b5e7899bc67dff7c953c1d055b0c64befb1778597",
+    "changes": "mandible fitted to the cranium of the same animal; surfaces that cannot be seen from outside removed; turned, pitched 26 degrees; scaled (0.00118 m per scan unit); simplified (skull 10965, jaw 4199 triangles); 16-bit places"
+   }
+  ],
+  "mammoth": [
+   {
+    "id": "341c96cd-f967-4540-8ed1-d3fc56d31f12",
+    "title": "Mammuthus primigenius (Blumbach)",
+    "page": "https://3d.si.edu/object/3d/mammuthus-primigenius-blumbach:341c96cd-f967-4540-8ed1-d3fc56d31f12",
+    "licence": "CC0-1.0",
+    "file": "woolly-mammoth-150k-1024-low.glb",
+    "sha256": "95363e8c70b19eb9b3e9be2b80a35b12b2b2f616f768295f17c1280b80e2464b",
+    "changes": "skull with tusks and lower jaw cut out of the whole skeleton; ragged rims evened out and small holes closed; lower jaw thickened; surfaces that cannot be seen from outside removed; turned, pitched -4 degrees; scaled (0.00027 m per scan unit); simplified (skull 11990, jaw 2200 triangles); 16-bit places"
+   }
+  ],
+  "triceratops": [
+   {
+    "id": "d8c623be-4ebc-11ea-b77f-2e728ce88125",
+    "title": "Triceratops horridus Marsh, 1889",
+    "page": "https://3d.si.edu/object/3d/triceratops-horridus-marsh-1889:d8c623be-4ebc-11ea-b77f-2e728ce88125",
+    "licence": "CC0-1.0",
+    "file": "Triceratops_20M-150k-1024-low.glb",
+    "sha256": "504bae8233f46f09de2abda5a5560401a8f35ba3858b91e1ac4d56d269ed89f9",
+    "changes": "skull and lower jaw cut out of the whole skeleton, lower jaw closed by 9 degrees, neck bones under the frill removed, mirror plane set upright; ragged rims evened out and small holes closed; surfaces that cannot be seen from outside removed; turned, pitched 28 degrees; scaled (0.235 m per scan unit); simplified (skull 11919, jaw 2600 triangles); 16-bit places"
+   }
+  ]
+ },
+ "parts": {
+  "deer": "439f72ceea1d1046c9164228cd3c3d511f8ae5199d8bf0cb740ffebf8bdea8d3",
+  "mandrill": "ef9b1440ff7d9dcee9936a3bb6ad451e7f3e23837c1941ce730350f2ac7fb739",
+  "baboon": "dae810797908b139efba8867144ef4608a55f756ae673cac271fed26bc045c35",
+  "gorilla": "154f562b3b3c11498314ea5e6bf278f2d0fc2a0c8aac6637fc7ffe4489e79d24",
+  "mammoth": "9e8c66578ce5f517a1644c15a5e1e3502b44dc29873a91dc8cab2c7ab29230a3",
+  "triceratops": "f00cd622e5b28d838a82d6d987cad253d32fe0a9ae6af69e2b1b197fef5583f8"
+ },
+ "hides": {
+  "deer": "9bb462b119101c32fc25b6dbd4a5c2072562591b36e8fd5111736be75e80d1f9",
+  "mandrill": "cded270752cb36c62ec2fc749cf1f07b008302c9cf897be86c4085f58d0e321c",
+  "baboon": "d2f44b4da26560da1093f18ea0b7e037c6773b96532632b569cde84f067e665f",
+  "gorilla": "64008b28a4bc78ed2595ad488ba02174e514c2b031b4b9a5253071c539051d91",
+  "mammoth": "01b30134b6f4eac14102969bc9268bf80fdcda4cfdf6aafbc24ab13320596ba8",
+  "triceratops": "34c387dd4c9e17725e619e249fe4df358f25ecf669daceb07e2f0bc54bcb7c27"
+ }
+}
