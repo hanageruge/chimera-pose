@@ -1,9 +1,10 @@
 // The landing page is static. Use the editor's own saved-state format for each link.
 import { copyFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs'
+import { prologue, mixingTable, wingExample } from './showcase.mjs'
 import { SPECIES } from '../out/page/lineage.js'
 import { animals } from '../out/page/fauna.js'
 import { QUADS } from '../out/page/quad-layout.js'
-import { breeds, presetFusion, exchange, coreCount, sharkWalker } from '../out/page/fusion.js'
+import { breeds, presetFusion, exchange, coreCount } from '../out/page/fusion.js'
 import { W } from '../page/words.js'
 const order = {
   fiend:'Fiend', minotaur:'Minotaur', alien:'Alien', dragon:'Dragonkin', centaur:'Centaur',
@@ -38,7 +39,7 @@ const fusionLink = (id, changed = false, material = 'none') => {
   return '../#m='+Buffer.from(JSON.stringify(state)).toString('base64url')
 }
 const paths = {
-  arrow:'M4 12h16m-7-7 7 7-7 7', back:'M20 12H4m7-7-7 7 7 7',
+  down:'M12 4v16m-7-7 7 7 7-7', arrow:'M4 12h16m-7-7 7 7-7 7', back:'M20 12H4m7-7-7 7 7 7',
   out:'M5 19 19 5M6 5h13v13', close:'M5 5l14 14M19 5 5 19',
   play:'M8 5v14l11-7z', globe:'M2 12h20M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20'
 }
@@ -55,7 +56,7 @@ export function buildLanding(site, poses, trailer) {
   for (const en of [false,true]) {
     const t=(ja,english)=>en?english:ja
     const title=t('Chimera Pose｜骨格を組み合わせてキメラをつくる3Dツール','Chimera Pose | 3D creature creator')
-    const desc=t('グリフォンやラミアの頭、翼、脚を交換し、全身を岩石・結晶・樹木に。スマホやPCでポーズをつけて、絵の下描きに使えます。','Mix heads, wings and limbs, try whole-body finishes and pose your chimera in a browser. Export a drawing reference on your phone or computer.')
+    const desc=t('トリケラトプスに魚の尾、ワシに蛇の胴。頭や上半身を組み替えて、自分だけの怪物をつくる3Dツール。スマホやPCでポーズをつけて、絵の下描きに使えます。','Mix heads, wings and limbs, try whole-body finishes and pose your chimera in a browser. Export a drawing reference on your phone or computer.')
     const n=poses.toLocaleString('en-US')
     const brand=`<a class="brand" href="#top"><img src="media/mark.svg" alt="" width="38" height="38">Chimera Pose</a>`
     const gallery=Object.entries(order).map(([id,name])=>`<a class="beast" data-id="${id}" href="${link(id)}">
@@ -83,7 +84,7 @@ export function buildLanding(site, poses, trailer) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${desc}">
-<meta name="theme-color" content="#0b0e10">
+<meta name="theme-color" content="#090909">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="../icon-180.png">
 <link rel="alternate" hreflang="${t('en','ja')}" href="${t('en.html','index.html')}">
@@ -93,55 +94,53 @@ export function buildLanding(site, poses, trailer) {
 <body>
 <header><div class="wrap bar">
 ${brand}
-<nav aria-label="${t('ページ内','Page sections')}"><a href="#hybrids">${t('キメラを選ぶ','Chimeras')}</a><a href="#guide">${t('使い方','How it works')}</a><a href="#creatures">${t('ほかの原型','More creatures')}</a><a href="#about">${t('素材と出典','Sources')}</a></nav>
+<nav aria-label="${t('ページ内','Page sections')}"><a href="#mix">${t('組み合わせる','Mix bodies')}</a><a href="#hybrids">${t('キメラを選ぶ','Chimeras')}</a><a href="#guide">${t('使い方','How it works')}</a><a href="#creatures">${t('ほかの原型','More creatures')}</a></nav>
 <a class="lang" href="${t('en.html','index.html')}" lang="${t('en','ja')}" aria-label="${t('English','日本語')}">${icon('globe')}${t('EN','日本語')}</a>
 <a href="../" class="launch">${t('アプリを開く','Open editor')}${icon('out')}</a>
 </div></header>
 <main>
-<section class="hero">
-<div class="wrap hero-grid">
+${prologue(t,icon,trailer)}
+${mixingTable(t,icon)}
+<section class="wrap hybrids" id="hybrids">
+<div class="hybrid-head">
+<div><h2>${t('基本の組み合わせは<wbr>'+coreCount.toLocaleString('en-US')+'通り',coreCount.toLocaleString('en-US')+' core combinations')}</h2>
+<p>${t('頭だけの交換もできます。原型と交換例を比べて、好きな姿から始めよう。','Swap a single head or an entire torso. Compare six originals with their remixes, then open any creature to edit it.')}</p></div>
+<div class="picks" hidden role="group" aria-label="${t('部位の交換前と交換後','Before and after part swaps')}">
+<button type="button" aria-pressed="true">${t('原型','Originals')}</button><button type="button" aria-pressed="false">${t('交換例','Remixes')}</button>
+</div></div>
+<div class="creature-grid">${previews(false)}</div>
+<div class="creature-grid" hidden>${previews(true)}</div>
+</section>
+<section class="wrap finishes" id="finishes">
+<div class="finish-copy">
+  <h2>${t('全身を、<wbr>岩や結晶に。','Feathers, stone or crystal?')}</h2>
+  <p>${t('同じグリフォンのまま、くちばしから翼の先、後ろ脚まで素材を切り替えてみよう。','Switch the material on the same griffin, from its beak and wingtips to its hind legs.')}</p>
+  <a class="textlink" href="${fusionLink('griffin')}">${t('この姿で編集','Edit this griffin')}${icon('out')}</a>
+</div>
 <div class="figure">
 <div class="art">
-${materials.map(([id,ja,english],i)=>`<a data-material="${id}" href="${fusionLink('griffin',false,id)}" aria-label="${t(ja+'のグリフォンを編集','Edit griffin, '+english.toLowerCase()+' finish')}"${i?' hidden':''}><img src="media/griffin${i?'-'+id:''}.webp" ${i?'loading="lazy" decoding="async"':'fetchpriority="high"'} alt="${t('翼を広げたグリフォン','Griffin with outstretched wings')}" width="1080" height="720"></a>`).join('')}
+${materials.map(([id,ja,english],i)=>`<a data-material="${id}" href="${fusionLink('griffin',false,id)}" aria-label="${t(ja+'のグリフォンを編集','Edit griffin, '+english.toLowerCase()+' finish')}"${i?' hidden':''}><img src="media/griffin${i?'-'+id:''}.webp" loading="lazy" decoding="async" alt="${t('翼を広げたグリフォン','Griffin with outstretched wings')}" width="1080" height="720"></a>`).join('')}
 </div>
 <div class="material-picker" hidden>
 <p id="material-title">${t('全身の素材','Body finish')}</p>
 <div class="picks" role="group" aria-labelledby="material-title">
 ${materials.map(([id,ja,english],i)=>`<button type="button" aria-pressed="${!i}">${t(ja,english)}</button>`).join('')}
 </div></div></div>
-<div class="intro">
-<p class="eyebrow">3D CREATURE CREATOR</p>
-<h1>${t('ワシの翼に、<br>オオカミの脚。','Eagle wings.<br>Wolf paws.')}</h1>
-<p class="lead">${t('<span>頭や翼を入れ替えて、自分だけのキメラに。</span><span>3Dでポーズをつけて、絵の下描きに使えます。</span>', 'Swap heads, wings and limbs. Pose your creature in 3D and export a drawing reference.')}</p>
-<div class="actions"><a href="${fusionLink('griffin')}" class="primary">${t('グリフォンを編集','Edit the griffin')}${icon('arrow')}</a>
-${trailer?`<a class="watch" href="trailer.mp4" aria-haspopup="dialog"><i>${icon('play')}</i>${t('紹介動画','Trailer')} <small>0:36</small></a>`:''}</div>
-<p class="meta">${t('スマホ・PC対応　登録・インストール不要','No signup or install. Editor in Japanese.')}</p>
-</div></div></section>
-<section class="wrap hybrids" id="hybrids">
-<div class="hybrid-head">
-<div><h2>${t('キメラの基本構成は<wbr>'+coreCount.toLocaleString('en-US')+'通り','Six chimeras, '+coreCount.toLocaleString('en-US')+' body plans')}</h2>
-<p>${t('「頭 × 体」か「上半身 × 下半身」を選びます。翼や腕を足して、三つ首なら左右の頭も別々に選べます。','Pair a head with a body, or combine upper and lower halves. Add wings, arms or two more heads.')}</p></div>
-<div class="picks" hidden role="group" aria-label="${t('部位の交換前と交換後','Before and after part swaps')}">
-<button type="button" aria-pressed="true">${t('原型','Originals')}</button><button type="button" aria-pressed="false">${t('交換例','Remixes')}</button>
-</div></div>
-<div class="creature-grid">${previews(false)}</div>
-<div class="creature-grid" hidden>${previews(true)}</div>
-<a class="textlink" href="../#m=${Buffer.from(JSON.stringify(sharkWalker())).toString('base64url')}">${t('サメの頭と人の脚を組み合わせてみる','Try a shark head with human legs')} →</a>
 </section>
 <section class="wrap guide" id="guide">
 <div class="directions">
 <p class="eyebrow">${t('使い方','How it works')}</p>
-<h2>${t('残す部位を決めて、<br>次の一体へ。','Keep your favorite parts. <wbr>Change the rest.')}</h2>
+<h2>${t('翼を残して、<br>ほかを変える。','Keep your favorite parts. <wbr>Change the rest.')}</h2>
 <ol>
 <li><h3>${t('部位を交換して固定する','Swap and lock parts')}</h3><p>${t('「つくる」で左右の絵を押して組み合わせます。「部位」で残すものを固定し、鎖骨の長さや背骨の数を調整できます。','In つくる (Create), tap each image to choose a half. In 部位 (Parts), lock a part, change shoulder width or add vertebrae.')}</p></li>
-<li><h3>${t('5種類の突然変異から選ぶ','Choose a mutation')}</h3><p>${t('体形を変える「小変異」、部位・骨格・素材の変異、すべてを組み合わせる「完全変異」があります。「突然変異」で最大9体を見比べられます。','Choose proportions, parts, skeleton, material or a mix of all four. Tap 突然変異 (Mutate) to compare up to nine variations.')}</p></li>
-<li><h3>${t('翼や尾を動かす','Pose the wings or tail')}</h3><p>${t('「ポーズ」で6つの姿勢から選びます。「合体した体を動かす」を押し、大きな点をドラッグ。背景をなぞると視点が回ります。','In ポーズ (Pose), select 合体した体を動かす and drag a large dot. Each chimera also has six preset poses. Drag the background to orbit.')}</p></li>
+<li><h3>${t('突然変異を試す','Choose a mutation')}</h3><p>${t('体形を変える「小変異」、部位・骨格・素材の変異、すべてを組み合わせる「完全変異」があります。「突然変異」で最大9体を見比べられます。','Choose proportions, parts, skeleton, material or a mix of all four. Tap 突然変異 (Mutate) to compare up to nine variations.')}</p></li>
+<li><h3>${t('翼や尾を動かす','Pose the wings or tail')}</h3><p>${t('「ポーズ」で「合体した体を動かす」を選びます。翼の付け根を選んで角度を変えたり、大きな点を引っ張って手足を動かしたりできます。','In ポーズ (Pose), select 合体した体を動かす and drag a large dot. Each chimera also has six preset poses. Drag the background to orbit.')}</p></li>
 </ol></div>
-<a class="screen" href="${fusionLink('drake')}"><img src="media/wing-editor.webp" loading="lazy" alt="${t('有翼竜の翼と脚に関節の操作点を表示した編集画面','Editor with joint controls on a winged dragon')}" width="1590" height="1209"><span>${t('この有翼竜を動かす','Pose this dragon')} ${icon('arrow')}</span></a>
+<a class="screen" href="${wingExample}"><img src="media/wing-editor.webp" loading="lazy" alt="${t('三つ首の獣の左の翼を動かす編集画面','Controls for the left wing of the three-headed beast')}" width="1590" height="1209"><span>${t('三つ首の獣を動かす','Pose this three-headed beast')} ${icon('arrow')}</span></a>
 </section>
 <section class="wrap gallery" id="creatures">
 <div class="sectionhead">
-<div><h2>${t('ほかの19種の原型','19 more starting forms')}</h2>
+<div><h2>${t('ほかの原型19種','19 more starting forms')}</h2>
 <p>${t('人型は'+n+'件、動物はそれぞれ6つの姿勢から選べます。','Choose from '+n+' humanoid poses or six poses for each animal.')}</p></div>
 <div class="arrows" hidden>
 <button aria-label="${t('前の原型へ','Previous creatures')}" aria-controls="strip">${icon('back')}</button>
@@ -155,7 +154,7 @@ ${Object.entries({wolf:t('四足獣型・オオカミ','Wolf'),trike:t('四足�
 <img src="media/${id}.webp" width="960" height="562" alt="" loading="lazy" decoding="async"><span>${name}${icon('out')}</span></a>`).join('')}
 </div>
 <div class="fauna">
-<h3>${t('翼を広げる、とぐろを巻く、ひれを振る','Spread wings, coil a tail or turn a fin')}</h3>
+<h3>${t('翼を広げる、<wbr>とぐろを巻く、<wbr>ひれを振る','Spread wings, coil a tail or turn a fin')}</h3>
 ${Object.entries({bird:t('鳥型・ワシ','Eagle'),snake:t('蛇型・コブラ','Cobra'),fish:t('魚型・サメ','Shark')}).map(([id,name])=>`<a class="beast" data-fauna="${id}" href="${link(id)}">
 <img src="media/${id}.webp" width="1080" height="720" alt="" loading="lazy" decoding="async"><span>${name}${icon('out')}</span></a>`).join('')}
 </div>
@@ -176,6 +175,7 @@ ${modes.map(([,name],i)=>`<button aria-pressed="${!i}">${name}</button>`).join('
 </div></section>
 <section id="about" class="wrap info">
 <h2>${t('Chimera Poseについて','About Chimera Pose')}</h2>
+${faq(t('スマホでも使える？','Can I use it on my phone?'),t('スマホでもパソコンでも、ブラウザからすぐに使えます。登録やインストールは不要です。','Open it in a browser on your phone or computer. No signup or installation required. The editor controls are in Japanese.'))}
 ${faq(t('組み合わせは何通り？','How many combinations are there?'),t('キメラの基本構成は胴3種 × 中央の頭13種 × 下半身7種 × 翼3種 × 追加の肢5種 × 頭の数2種で、合計'+coreCount.toLocaleString('en-US')+'通りです。三つ首の左右の種類、前脚の交換、尾の先、骨の追加、体形、素材、ポーズは含みません。','There are '+coreCount.toLocaleString('en-US')+' basic combinations of 3 torsos, 13 central heads, 7 lower bodies, 3 wing options, 5 extra limb options and 2 head counts. Side heads, forelimb swaps, tail tips, additional bones, proportions, materials and poses are extra.'))}
 ${faq(t('人型の一部だけ標準に戻すには？','How do I reset one humanoid part?'),t('「部位」で「標準と違う部位だけ表示」を選ぶと、原型や「おまかせ」で変わった部位も分かります。部位を選んで「標準に戻す」を押すと、ほかの部位はそのまま残ります。直前の操作だけを戻すには「取り消し」を使います。','In the Parts tab (部位), turn on 標準と違う部位だけ表示 to show changes, including those made by presets or Randomize. Choose one part and tap 標準に戻す to reset it. Use 取り消し to undo your last action.'))}
 ${faq(t('スマホで動きが重いときは？','How can I edit on a slower phone?'),t('「骨だけ」で大まかな形を決めてから「皮膚で覆う」に戻すと、つまみを動かす間の計算が軽くなります。体形やポーズは端末内で計算します。','Adjust the proportions in 骨だけ (bones only), then switch back to 皮膚で覆う (skin). The editor computes the shape and pose on your device.'))}
@@ -184,7 +184,19 @@ ${faq(t('モデルの制約と素材の出典','Model limitations and sources'),
 </main>
 <footer class="wrap"><div>${brand}<p>${t('作者','By')} <a href="https://x.com/hanageruge">@hanageruge</a> 　<a href="https://hanageruge.github.io/karada-pose/">Karada Pose</a> 　<a href="https://jintai3d.com/">JINTAI 3D</a></p></div>
 <a class="primary" href="../">${t('アプリを開く','Open editor')}${icon('arrow')}</a></footer>
-${trailer?`<dialog aria-label="${t('Chimera Pose 紹介動画','Chimera Pose film')}"><button class="close" aria-label="${t('閉じる','Close')}">${icon('close')}</button><video controls playsinline preload="none" aria-label="${t('紹介動画、日英字幕と音楽付き、36秒','36-second trailer with Japanese and English captions and music')}"></video></dialog>`:''}
+${trailer?`<dialog aria-label="${t('Chimera Pose 紹介動画','Chimera Pose film')}">
+  <button class="cast-toggle" aria-controls="cast-menu" aria-expanded="false">
+    <span>${t('映像の怪物を選ぶ','Choose a creature')}</span>
+    <span hidden>${icon('back')}${t('映像に戻る','Back to trailer')}</span>
+  </button>
+  <button class="close" aria-label="${t('閉じる','Close')}">${icon('close')}</button>
+  <video controls playsinline preload="none" aria-label="${t('紹介動画、日英字幕と音楽付き、36秒','36-second trailer with Japanese and English captions and music')}"></video>
+  <div id="cast-menu" hidden>
+    <h2>${t('この姿で編集','Edit a creature')}</h2>
+    <div class="cast-list"></div>
+    <button class="resume">${icon('play')}<span>${t('続きから見る','Resume trailer')}</span><span hidden>${t('もう一度見る','Replay trailer')}</span></button>
+  </div>
+</dialog>`:''}
 </body>
 </html>`)
   }

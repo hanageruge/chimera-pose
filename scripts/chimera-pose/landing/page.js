@@ -13,9 +13,53 @@ function alternate(row, panels, changed) {
   row.hidden = false
 }
 alternate(document.querySelector('.material-picker'),document.querySelectorAll('[data-material]'),link=>{
-  document.querySelector('.actions .primary').href=link.href
+  document.querySelector('.finish-copy .textlink').href=link.href
 })
 alternate(document.querySelector('.hybrid-head .picks'),document.querySelectorAll('.creature-grid'))
+
+const reel = document.querySelector('.reel')
+alternate(reel,document.querySelectorAll('[data-cast]'))
+const castButtons = [...reel.querySelectorAll('button')]
+function shiftCast(step,focus) {
+  const active = castButtons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+  const button = castButtons[(active+step+castButtons.length)%castButtons.length]
+  button.click()
+  if(focus) button.focus()
+}
+reel.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight') {
+    event.preventDefault()
+    shiftCast(event.key==='ArrowLeft'?-1:1,true)
+  }
+})
+// Allow a horizontal flick but leave vertical scrolling and pinch zoom native.
+const photos = document.querySelector('.portraits')
+let start
+photos.addEventListener('touchstart',event=>{
+  start = event.touches.length===1 ? event.touches[0] : null
+},{passive:true})
+photos.addEventListener('touchend',event=>{
+  if(!start) return
+  const end = event.changedTouches[0], dx=end.clientX-start.clientX
+  if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(end.clientY-start.clientY)*1.5){
+    if(event.cancelable) event.preventDefault()
+    shiftCast(dx<0?1:-1,false)
+  }
+  start=null
+},{passive:false})
+
+const controls = document.querySelector('.pair-controls')
+const selected = key => controls.querySelector('[data-'+key+'][aria-pressed=true]').dataset[key]
+const pairs = document.querySelectorAll('[data-pair]')
+for(const group of controls.querySelectorAll('.pair-group')) {
+  const options = group.querySelectorAll('button')
+  for(const button of options) button.onclick = () => {
+    options.forEach(b=>b.setAttribute('aria-pressed',b===button))
+    const pair = selected('upper')+'-'+selected('lower')
+    pairs.forEach(a=>a.hidden=a.dataset.pair!==pair)
+  }
+}
+controls.hidden=false
 
 const list = document.querySelector('#strip')
 const arrows = document.querySelector('.arrows')
@@ -53,15 +97,54 @@ const dialog = document.querySelector('dialog')
 if (dialog && dialog.showModal) {
   const video = dialog.querySelector('video')
   const trigger = document.querySelector('.watch')
+  const menu = dialog.querySelector('#cast-menu')
+  const toggle = dialog.querySelector('.cast-toggle')
+  const resume = menu.querySelector('.resume')
+  // The same recipes and thumbnails serve both the poster and the end credits.
+  document.querySelectorAll('[data-cast]').forEach((portrait,i)=>{
+    const link = document.createElement('a')
+    link.href=portrait.href
+    link.append(castButtons[i].querySelector('img').cloneNode(),portrait.querySelector('strong').textContent,
+      portrait.querySelector('svg').cloneNode(true))
+    menu.querySelector('.cast-list').append(link)
+  })
+  function credits(open) {
+    if(open) video.pause()
+    toggle.setAttribute('aria-expanded',open)
+    toggle.children[0].hidden=open
+    toggle.children[1].hidden=!open
+    resume.children[1].hidden=video.ended
+    resume.children[2].hidden=!video.ended
+    menu.hidden=!open
+    video.inert=open
+    if(open) {
+      menu.scrollTop=0
+      menu.querySelector('a').focus({preventScroll:true})
+    }
+  }
+  function play() {
+    credits(false)
+    if(video.ended) video.currentTime=0
+    video.play().catch(()=>{}) // Some browsers require a second tap on native controls.
+  }
+  toggle.onclick = () => {
+    if(menu.hidden) credits(true)
+    else play()
+  }
+  resume.onclick = () => {play();toggle.focus()}
+  video.addEventListener('ended',()=>{if(dialog.open) credits(true)})
   trigger.addEventListener('click',event => {
     event.preventDefault()
     dialog.showModal()
     video.src = trigger.href
-    video.play().catch(() => {}) // Keep the native controls if playback needs a second tap.
+    play()
   })
+  window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close()})
   dialog.querySelector('.close').onclick = () => dialog.close()
   dialog.onclick = e => { if (e.target===dialog) dialog.close() }
   dialog.addEventListener('close',() => {
+    if(dialog.open) return // Ignore a queued close after a quick reopen.
+    credits(false)
     video.pause()
     video.removeAttribute('src')
     video.load()

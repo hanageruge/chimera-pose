@@ -68,3 +68,42 @@ for (const file of ['index.html','en.html']) test('LP keeps six chimeras, six pa
   assert.equal(signatures.size,names.length*2)
   assert.doesNotMatch(html,/src="[^"]*(?:app\.js|worker\.js|three\.js|trailer\.mp4)"/)
 })
+
+// The film itself is optional. Its characters and the nine silhouette examples
+// must be usable in the CC0-only build too.
+for (const file of ['index.html','en.html']) test('LP restores every portrait and upper/lower body combination — '+file,()=>{
+  const base=new URL('../out/site/lp/',import.meta.url)
+  const html=readFileSync(new URL(file,base),'utf8')
+  const {cast,crosses}=JSON.parse(readFileSync(new URL('../landing/specimens.json',import.meta.url)))
+  const get=(type,states)=>{
+    const links=[...html.matchAll(new RegExp('data-'+type+'="([a-z-]+)" href="\\.\\./#m=([a-zA-Z0-9_-]+)"','g'))]
+    assert.deepEqual(links.map(m=>m[1]).sort(),Object.keys(states).sort())
+    for(const [,id,encoded] of links){
+      const state=JSON.parse(Buffer.from(encoded,'base64url'))
+      assert.ok(encoded.length<=6000)
+      assert.deepEqual(state,states[id])
+      assert.deepEqual(readWild(state.w),state.w)
+      assert.equal(state.k,'hide')
+      assert.ok(Object.keys(state.e).length>0)
+    }
+  }
+  get('cast',cast)
+  get('pair',crosses)
+  assert.deepEqual(Object.keys(cast).sort(),['hydra','minotaur','raptor','trike'])
+  for(const id of Object.keys(cast)) for(const prefix of ['eclipse','mobile','still']){
+    const src='media/'+prefix+'-'+id+'.webp'
+    assert.ok(html.includes('"'+src+'"')&&existsSync(new URL(src,base)),src)
+  }
+  assert.equal(Object.keys(crosses).length,9)
+  for(const upper of ['trike','hydra','raptor']) for(const lower of ['fish','snake','paws']){
+    const id=upper+'-'+lower
+    const {w}=crosses[id]
+    for(const key of ['frame','face','fore','heads','leftFace','rightFace','wings']){
+      assert.equal(w[key],cast[upper].w[key],id+' '+key)
+    }
+    assert.equal(w.base,lower)
+    assert.ok(html.includes('"media/cross-'+id+'.webp"'))
+  }
+  assert.equal((html.match(/fetchpriority="high"/g)||[]).length,1)
+  assert.doesNotMatch(html,/cast-menu|<video|class="watch"/)
+})
