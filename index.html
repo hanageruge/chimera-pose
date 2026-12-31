@@ -279,10 +279,27 @@
   <div class="stockRow"><span id="progress" role="status"></span><button type="button" id="shuffle" data-t="again"></button></div>
 </dialog>
 <dialog id="shot" hidden aria-labelledby="shotTitle">
-  <div class="shotBar"><h2 id="shotTitle"></h2><button type="button" id="shotClose" data-t="close" autofocus></button></div>
-  <img id="shotImg" alt="">
-  <p data-t="imageHint"></p>
-  <div class="row"><a id="shotDown" class="button main" download="chimera-pose.png" data-t="download"></a><button type="button" id="shotShare" data-t="share" hidden></button></div>
+  <div class="shotPane">
+    <div class="shotBar"><h2 id="shotTitle"></h2><button type="button" id="shotClose" autofocus></button></div>
+    <div class="shotMain">
+      <div class="shotPreview"><img id="shotImg" alt=""></div>
+      <div class="shotTools">
+        <div class="row"><a id="shotDown" class="button main" download="chimera-pose.png"></a><button type="button" id="shotShare" hidden></button></div>
+        <p id="shotHint"></p>
+        <div class="shotBar">
+          <label for="shotText" id="shotLabel"></label>
+          <div class="seg" role="group" id="shotLanguages">
+            <button type="button" id="shotJa" lang="ja">日本語</button>
+            <button type="button" id="shotEn" lang="en">English</button>
+          </div>
+        </div>
+        <textarea id="shotText" rows="4" autocomplete="off" aria-describedby="shotNote" spellcheck="false"></textarea>
+        <p id="shotNote"></p>
+        <div class="row"><button type="button" id="shotCopy"></button><button type="button" id="shotX" aria-describedby="shotNote"></button></div>
+        <p id="shotStatus" role="status"></p>
+      </div>
+    </div>
+  </div>
 </dialog>
 <script src="vendor/three.js"></script>
 <script src="app.js"></script>

@@ -2002,9 +2002,30 @@ const W = {
     tail: '押した所より先が一緒に動きます。床より下へは行きません。'
   },
   quickTitle: 'よく使うポーズ', search: 'ポーズを言葉で探す（例：座る、走る）', found: n => `${n}件`, none: '見つかりません', more_: 'もっと見る', allTitle: n => `すべてのポーズ（${n}）`, air: '',
-  saveTitle: '画像を保存', savePng: '背景あり', savePngClear: '背景透過',
+  saveTitle: '画像を保存・シェア', savePng: '背景あり', savePngClear: '背景透過',
   copy: '編集用リンクをコピー', copied: 'コピーしました。このリンクから編集を再開できます。', copyHand: '下のリンクを長押ししてコピーしてください。', linkLabel: 'この体とポーズのリンクを表示',
-  imageHint: '画像は長押しでも保存できます。', download: 'ダウンロード', close: '閉じる', share: '共有',
+  close: '閉じる',
+  post: {
+    ja: {
+      title: '投稿文', language: '投稿文の言語', close: '閉じる',
+      draft: 'Chimera Poseで怪物を作りました。\n#KaradaPose #ChimeraPose\nhttps://hanageruge.com/works/chimera-pose',
+      save: '画像を保存', share: '画像をシェア', hint: '画像は長押しでも保存できます。',
+      copy: '投稿文をコピー', copied: '投稿文をコピーしました。', select: '選択した投稿文をコピーしてください。',
+      x: 'Xに投稿 ↗', note: '画像は先に保存し、Xの下書きに添付してください。',
+      failed: '共有画面を開けませんでした。画像を保存し、投稿文をコピーしてください。',
+      imageOnly: '共有先によっては画像だけが届きます。投稿文はコピーして使えます。'
+    },
+    en: {
+      title: 'Caption', language: 'Caption language', close: 'Close',
+      draft: 'Made with Chimera Pose.\n#KaradaPose #ChimeraPose\nhttps://hanageruge.com/en/works/chimera-pose',
+      save: 'Save image', share: 'Share image', hint: 'You can also press and hold the image to save it.',
+      copy: 'Copy caption', copied: 'Caption copied.', select: 'Copy the selected caption.',
+      x: 'Post on X ↗', note: 'Save the image first, then attach it to your draft on X.',
+      failed: 'Could not open sharing. Save the image and copy the caption instead.',
+      imageOnly: 'Some apps only receive the image. You can also copy the caption.',
+      savePng: 'Background', savePngClear: 'Transparent', depth: 'Depth', edge: 'Outline'
+    }
+  },
   saveNote: 'リンクを開くと現在の体形とポーズを復元できます。データはこの端末とリンクの中に保存されます。',
   waitForModel: '体の更新が終わってから、もう一度お試しください。', saveFailed: '画像を作成できませんでした。もう一度お試しください。',
   how: '計算のしくみ', reserve: '骨の余裕', reserveNote: '1＝標準の体と同じ余裕を保つ。2＝余裕を半分まで使う（最初の値）。3＝さらに使う。大きいほど細い骨で支えます。',
@@ -8260,16 +8281,19 @@ async function save(button,clear,mode) {
     if (!blob) throw Error('PNG export')
     if ($('tab-save').hidden) return
     if (shot) URL.revokeObjectURL(shot.url)
-    shot = { blob, filename, url: URL.createObjectURL(blob), button }
-    const title = W[mode || (clear ? 'savePngClear' : 'savePng')] + ' PNG'
-    $('shotTitle').textContent = title
-    $('shotImg').alt = title
+    shot = { url: URL.createObjectURL(blob), button, type: mode || (clear ? 'savePngClear' : 'savePng'),
+      drafts: { ja: W.post.ja.draft, en: W.post.en.draft } }
     $('shotDown').download = filename; $('shotImg').src = shot.url; $('shotDown').href = shot.url
-    let share = false
-    try { share = !!navigator.canShare?.({ files: [new File([blob], filename, { type: 'image/png' })] }) } catch {}
-    $('shotShare').hidden = !share
+    try {
+      const files = [new File([blob], filename, { type: 'image/png' })]
+      if (navigator.share && navigator.canShare?.({ files })) shot.files = files
+    } catch {}
+    $('shotShare').hidden = !shot.files
+    showPost(postLang)
     $('shot').hidden = false
     $('shot').showModal()
+    $('shot').scrollTop = 0
+    $('shotText').closest('.shotTools').scrollTop = 0
   } catch {
     $('shot').hidden = true
     card(W.saveFailed)
@@ -8280,14 +8304,76 @@ async function save(button,clear,mode) {
   }
 }
 for (const b of saveButtons) b.onclick = () => save(b, b.id !== 'png', ['edge','depth'].includes(b.id) ? b.id : undefined)
-const closeShot = () => $('shot').close()
+let postLang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ja'
+const postText = $('shotText'), postStatus = $('shotStatus')
+function postChanged() {
+  postStatus.textContent = ''
+  $('shotCopy').disabled = $('shotX').disabled = !postText.value.trim()
+}
+function showPost(lang) {
+  postLang = lang
+  const w = W.post[lang]
+  $('shot').lang = lang
+  $('shotLanguages').setAttribute('aria-label', w.language)
+  press($('shotJa'), lang === 'ja'); press($('shotEn'), lang === 'en')
+  const title = (w[shot.type] || W[shot.type]) + ' PNG'
+  $('shotTitle').textContent = $('shotImg').alt = title
+  $('shotClose').textContent = w.close
+  $('shotDown').textContent = w.save
+  $('shotShare').textContent = w.share
+  $('shotHint').textContent = w.hint
+  $('shotLabel').textContent = w.title
+  $('shotCopy').textContent = w.copy
+  $('shotX').textContent = w.x
+  $('shotNote').textContent = w.note
+  postText.value = shot.drafts[lang]
+  postChanged()
+}
+postText.oninput = () => { shot.drafts[postLang] = postText.value; postChanged() }
+$('shotJa').onclick = () => showPost('ja')
+$('shotEn').onclick = () => showPost('en')
 $('shot').onclose = () => {
   if ($('shot').open) return
   $('shot').hidden = true
   shot?.button.focus({preventScroll:true})
+  if (shot) shot.drafts = null
+  postText.value = ''
 }
-$('shotClose').onclick = closeShot
-$('shotShare').onclick = () => navigator.share({ files: [new File([shot.blob], shot.filename, { type: 'image/png' })] }).catch(() => {})
+$('shotClose').onclick = () => $('shot').close()
+$('shotCopy').onclick = async () => {
+  const value = postText.value, current = shot, lang = postLang
+  const active = () => $('shot').open && current === shot && lang === postLang && value === postText.value
+  try {
+    await navigator.clipboard.writeText(value)
+    if (active()) postStatus.textContent = W.post[lang].copied
+  } catch {
+    if (!active()) return
+    postText.focus(); postText.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch {}
+    postStatus.textContent = ok ? W.post[lang].copied : W.post[lang].select
+  }
+}
+$('shotShare').onclick = async () => {
+  const current = shot, w = W.post[postLang]
+  const files = current.files, text = postText.value
+  const packet = { files, text }
+  let withCaption = false
+  try { withCaption = !!text && navigator.canShare(packet) } catch {}
+  $('shotShare').disabled = true
+  postStatus.textContent = ''
+  try {
+    await navigator.share(withCaption ? packet : { files })
+    if (shot === current && text) postStatus.textContent = w.imageOnly
+  } catch (err) {
+    if (shot === current && err.name !== 'AbortError') postStatus.textContent = w.failed
+  } finally { $('shotShare').disabled = false }
+}
+$('shotX').onclick = () => {
+  const url = new URL('https://x.com/intent/tweet')
+  url.searchParams.set('text', postText.value)
+  window.open(url.href, '_blank', 'noopener,noreferrer')
+}
 $('link').setAttribute('aria-label',W.linkLabel)
 $('copy').onclick = async () => {
   const link = $('link')
