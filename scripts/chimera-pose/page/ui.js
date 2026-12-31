@@ -1132,16 +1132,19 @@ async function save(button,clear,mode) {
     if (!blob) throw Error('PNG export')
     if ($('tab-save').hidden) return
     if (shot) URL.revokeObjectURL(shot.url)
-    shot = { blob, filename, url: URL.createObjectURL(blob), button }
-    const title = W[mode || (clear ? 'savePngClear' : 'savePng')] + ' PNG'
-    $('shotTitle').textContent = title
-    $('shotImg').alt = title
+    shot = { url: URL.createObjectURL(blob), button, type: mode || (clear ? 'savePngClear' : 'savePng'),
+      drafts: { ja: W.post.ja.draft, en: W.post.en.draft } }
     $('shotDown').download = filename; $('shotImg').src = shot.url; $('shotDown').href = shot.url
-    let share = false
-    try { share = !!navigator.canShare?.({ files: [new File([blob], filename, { type: 'image/png' })] }) } catch {}
-    $('shotShare').hidden = !share
+    try {
+      const files = [new File([blob], filename, { type: 'image/png' })]
+      if (navigator.share && navigator.canShare?.({ files })) shot.files = files
+    } catch {}
+    $('shotShare').hidden = !shot.files
+    showPost(postLang)
     $('shot').hidden = false
     $('shot').showModal()
+    $('shot').scrollTop = 0
+    $('shotText').closest('.shotTools').scrollTop = 0
   } catch {
     $('shot').hidden = true
     card(W.saveFailed)
@@ -1152,14 +1155,78 @@ async function save(button,clear,mode) {
   }
 }
 for (const b of saveButtons) b.onclick = () => save(b, b.id !== 'png', ['edge','depth'].includes(b.id) ? b.id : undefined)
-const closeShot = () => $('shot').close()
+// Public captions never inherit the editor URL, query parameters or model data.
+// Drafts live only in this image dialog, separately for each language.
+let postLang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ja'
+const postText = $('shotText'), postStatus = $('shotStatus')
+function postChanged() {
+  postStatus.textContent = ''
+  $('shotCopy').disabled = $('shotX').disabled = !postText.value.trim()
+}
+function showPost(lang) {
+  postLang = lang
+  const w = W.post[lang]
+  $('shot').lang = lang
+  $('shotLanguages').setAttribute('aria-label', w.language)
+  press($('shotJa'), lang === 'ja'); press($('shotEn'), lang === 'en')
+  const title = (w[shot.type] || W[shot.type]) + ' PNG'
+  $('shotTitle').textContent = $('shotImg').alt = title
+  $('shotClose').textContent = w.close
+  $('shotDown').textContent = w.save
+  $('shotShare').textContent = w.share
+  $('shotHint').textContent = w.hint
+  $('shotLabel').textContent = w.title
+  $('shotCopy').textContent = w.copy
+  $('shotX').textContent = w.x
+  $('shotNote').textContent = w.note
+  postText.value = shot.drafts[lang]
+  postChanged()
+}
+postText.oninput = () => { shot.drafts[postLang] = postText.value; postChanged() }
+$('shotJa').onclick = () => showPost('ja')
+$('shotEn').onclick = () => showPost('en')
 $('shot').onclose = () => {
   if ($('shot').open) return
   $('shot').hidden = true
   shot?.button.focus({preventScroll:true})
+  if (shot) shot.drafts = null
+  postText.value = ''
 }
-$('shotClose').onclick = closeShot
-$('shotShare').onclick = () => navigator.share({ files: [new File([shot.blob], shot.filename, { type: 'image/png' })] }).catch(() => {})
+$('shotClose').onclick = () => $('shot').close()
+$('shotCopy').onclick = async () => {
+  const value = postText.value, current = shot, lang = postLang
+  const active = () => $('shot').open && current === shot && lang === postLang && value === postText.value
+  try {
+    await navigator.clipboard.writeText(value)
+    if (active()) postStatus.textContent = W.post[lang].copied
+  } catch {
+    if (!active()) return
+    postText.focus(); postText.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch {}
+    postStatus.textContent = ok ? W.post[lang].copied : W.post[lang].select
+  }
+}
+$('shotShare').onclick = async () => {
+  const current = shot, w = W.post[postLang]
+  const files = current.files, text = postText.value
+  const packet = { files, text }
+  let withCaption = false
+  try { withCaption = !!text && navigator.canShare(packet) } catch {}
+  $('shotShare').disabled = true
+  postStatus.textContent = ''
+  try {
+    await navigator.share(withCaption ? packet : { files })
+    if (shot === current && text) postStatus.textContent = w.imageOnly
+  } catch (err) {
+    if (shot === current && err.name !== 'AbortError') postStatus.textContent = w.failed
+  } finally { $('shotShare').disabled = false }
+}
+$('shotX').onclick = () => {
+  const url = new URL('https://x.com/intent/tweet')
+  url.searchParams.set('text', postText.value)
+  window.open(url.href, '_blank', 'noopener,noreferrer')
+}
 $('link').setAttribute('aria-label',W.linkLabel)
 $('copy').onclick = async () => {
   const link = $('link')

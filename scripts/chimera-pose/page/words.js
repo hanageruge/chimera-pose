@@ -1,4 +1,4 @@
-// Every word the page shows. Japanese only for now; another language is another object of the same shape.
+// Japanese editor with a bilingual image-sharing panel.
 export const W = {
   depth: '深度画像', edge: '輪郭画像', depthHint: '手前ほど白く', edgeHint: '白地に黒い線',
   pitch: '胴の前傾', stockTitle: '原型から選ぶ', lineTitle: '異形化', sprout: '背中の隆起', reroll: '角と突起を変える',
@@ -98,9 +98,30 @@ export const W = {
     tail: '押した所より先が一緒に動きます。床より下へは行きません。'
   },
   quickTitle: 'よく使うポーズ', search: 'ポーズを言葉で探す（例：座る、走る）', found: n => `${n}件`, none: '見つかりません', more_: 'もっと見る', allTitle: n => `すべてのポーズ（${n}）`, air: '',
-  saveTitle: '画像を保存', savePng: '背景あり', savePngClear: '背景透過',
+  saveTitle: '画像を保存・シェア', savePng: '背景あり', savePngClear: '背景透過',
   copy: '編集用リンクをコピー', copied: 'コピーしました。このリンクから編集を再開できます。', copyHand: '下のリンクを長押ししてコピーしてください。', linkLabel: 'この体とポーズのリンクを表示',
-  imageHint: '画像は長押しでも保存できます。', download: 'ダウンロード', close: '閉じる', share: '共有',
+  close: '閉じる',
+  post: {
+    ja: {
+      title: '投稿文', language: '投稿文の言語', close: '閉じる',
+      draft: 'Chimera Poseで怪物を作りました。\n#KaradaPose #ChimeraPose\nhttps://hanageruge.com/works/chimera-pose',
+      save: '画像を保存', share: '画像をシェア', hint: '画像は長押しでも保存できます。',
+      copy: '投稿文をコピー', copied: '投稿文をコピーしました。', select: '選択した投稿文をコピーしてください。',
+      x: 'Xに投稿 ↗', note: '画像は先に保存し、Xの下書きに添付してください。',
+      failed: '共有画面を開けませんでした。画像を保存し、投稿文をコピーしてください。',
+      imageOnly: '共有先によっては画像だけが届きます。投稿文はコピーして使えます。'
+    },
+    en: {
+      title: 'Caption', language: 'Caption language', close: 'Close',
+      draft: 'Made with Chimera Pose.\n#KaradaPose #ChimeraPose\nhttps://hanageruge.com/en/works/chimera-pose',
+      save: 'Save image', share: 'Share image', hint: 'You can also press and hold the image to save it.',
+      copy: 'Copy caption', copied: 'Caption copied.', select: 'Copy the selected caption.',
+      x: 'Post on X ↗', note: 'Save the image first, then attach it to your draft on X.',
+      failed: 'Could not open sharing. Save the image and copy the caption instead.',
+      imageOnly: 'Some apps only receive the image. You can also copy the caption.',
+      savePng: 'Background', savePngClear: 'Transparent', depth: 'Depth', edge: 'Outline'
+    }
+  },
   saveNote: 'リンクを開くと現在の体形とポーズを復元できます。データはこの端末とリンクの中に保存されます。',
   waitForModel: '体の更新が終わってから、もう一度お試しください。', saveFailed: '画像を作成できませんでした。もう一度お試しください。',
   how: '計算のしくみ', reserve: '骨の余裕', reserveNote: '1＝標準の体と同じ余裕を保つ。2＝余裕を半分まで使う（最初の値）。3＝さらに使う。大きいほど細い骨で支えます。',

@@ -2,9 +2,11 @@
 
 Karada Pose から派生した、ブラウザで動く3Dクリーチャー制作ツールです。19種の原型や6種のキメラから選び、骨格を変え、ポーズをつけて、絵の下描きや画像生成の資料に使えます。
 
-[アプリを開く](https://hanageruge.github.io/chimera-pose/) · [紹介と動画](https://hanageruge.com/works/chimera-pose) · [English guide](https://hanageruge.com/en/works/chimera-pose)
+[アプリを開く](https://hanageruge.com/apps/chimera-pose/) · [GitHub Pages版](https://hanageruge.github.io/chimera-pose/) · [紹介と動画](https://hanageruge.com/works/chimera-pose) · [English guide](https://hanageruge.com/en/works/chimera-pose)
 
 ![三つ首の獣](scripts/chimera-pose/landing/media/mobile-hydra.webp)
+
+「保存」で画像の種類を選ぶと、投稿文と `#KaradaPose` `#ChimeraPose` を編集できます。Xの投稿画面には文章が入るので、画像も載せる場合は先にPNGを保存して添付してください。
 
 ## Karada Pose シリーズ
 
