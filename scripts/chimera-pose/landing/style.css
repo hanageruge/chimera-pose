@@ -221,3 +221,11 @@ body:has(dialog[open]) {overflow:hidden}
   .fourleg {grid-template-columns:1fr; margin-top:28px}
   .fourleg .beast span {padding-bottom:9px}
 }
+
+.fauna {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px}
+.fauna h3 {grid-column:1/-1;font-size:clamp(18px,1.65vw,24px);margin:0;text-wrap:balance}
+.fauna .beast img {aspect-ratio:3/2;height:auto}
+.fauna .beast span {position:static;padding:10px 13px 13px}
+@media(max-width:640px) {
+  .fauna {grid-template-columns:1fr;gap:12px;margin-top:28px}
+}

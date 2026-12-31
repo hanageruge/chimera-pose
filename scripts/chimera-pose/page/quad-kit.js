@@ -78,5 +78,5 @@ export function quadKit(layout) {
     }
     return {vertex, tri, tube, ball, finish, P,F,J,W,extra}
   }
-  return {skin:target(3),nature:target(1),bones:target(0),teeth:target(0),shown:target(1),eyes:target(4),eyeList:[]}
+  return {skin:target(3),paint:target(3),nature:target(1),bones:target(0),teeth:target(0),shown:target(1),eyes:target(4),eyeList:[]}
 }

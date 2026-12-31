@@ -21,7 +21,7 @@ function insert(target, mesh, bind, extra, map = p => p, mask) {
   }
 }
 
-function sockets(kit,at,r,yaw,slant) {
+export function sockets(kit,at,r,yaw,slant) {
   const pair = [1,-1].map(k => {
     const look = [k*Math.sin(yaw),0,Math.cos(yaw)]
     const c = [k*at[0]-.55*r*look[0],at[1],at[2]-.55*r*look[2]]
@@ -29,6 +29,14 @@ function sockets(kit,at,r,yaw,slant) {
     return {k, yaw:k*yaw, C:c, a:r, b:r*slant, c:r, pupil:.8, base:r}
   })
   const eyes = eyeballs(pair,0), lids = animalLids(pair,0,true)
+  // Drop the collapsed triangles at the two poles of the eye grid.
+  const same=(a,b)=>eyes.P[3*a]===eyes.P[3*b]&&eyes.P[3*a+1]===eyes.P[3*b+1]&&eyes.P[3*a+2]===eyes.P[3*b+2]
+  const faces=[]
+  for(let i=0;i<eyes.F.length;i+=3){
+    const a=eyes.F[i],b=eyes.F[i+1],c=eyes.F[i+2]
+    if(!same(a,b)&&!same(a,c)&&!same(b,c))faces.push(a,b,c)
+  }
+  eyes.F=faces
   insert(kit.eyes,eyes,'head',i=>eyes.extra.subarray(4*i,4*i+4))
   insert(kit.skin,lids,'head',i=>triple(lids.extra,i))
   return pair

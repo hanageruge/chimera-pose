@@ -1,7 +1,7 @@
 // The heavy work, away from the screen: recipe -> support() -> withSupport() -> make() -> Body -> pose.
 // Runs in a Web Worker (or, where none can start, on the page itself). Messages in, plain typed arrays out.
 import { quadEngine } from './quad-engine.js'
-import { isQuad } from './quad-layout.js'
+import { isAnimal } from './fauna.js'
 import { mythForm } from './myth.js'
 import { crest } from './crest.js'
 import { make, withSupport, reweight } from './make.js'
@@ -274,7 +274,7 @@ export function createEngine(post) {
       else await load(job.sex, job.gz, job.animals)
       return post({ type: 'loaded', sex: job.sex })
     }
-    if (isQuad(job.w)) {
+    if (isAnimal(job.w)) {
       const start=performance.now(), out=four(job,animals)
       out.ms=performance.now()-start
       return post(out,[out.matrices,out.samples,out.part,out.side,out.load].map(a=>a.buffer))

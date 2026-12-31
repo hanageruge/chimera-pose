@@ -1,3 +1,4 @@
+import { isSpecies, reference, types } from './fauna.js'
 // 「関節を動かす」: points on the joints, the axes and the fan of the chosen one, dragging, sliders, saved poses.
 // The numbers and axes come from the engine (joints.js); here they are only shown and changed.
 import * as T from 'three'
@@ -20,9 +21,14 @@ const DRAGS = /^(head|body|(wrist|elbow)[LR](~\d)?|(ankle|knee)[LR])$/
 
 export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, begin, commit, ask, card, refresh, lift, sheetUp, fitAll }) {
   let mode = false, sel = null, active = 0, info = { dots: [], sel: null, follow: {}, pairs: 1 }, shown = [], drag = null, serial = 0, zoomed = false, built = '', seen = null
-  const four=()=>isQuad(state().w)
-  const draggable=id=>four()? /^(head|body|tail2|(wrist|elbow|fingers|ankle|knee|toes)[LR])$/.test(id) : DRAGS.test(id)
+  const species=()=>isSpecies(state().w)?state().w.id:null
+  const four=()=>isQuad(state().w)||!!species()
+  const family=()=>species()??(four()?'quad':'human')
+  const savedFamily=x=>x.family??(x.quad?'quad':'human')
+  const describe=key=>key==='coil'&&state().e?.mirror?.[0]?['とぐろを調整する','ほどく','巻く']:species()&&reference(species()).words[key] || W.moves[key]
+  const draggable=id=>species()?Object.hasOwn(reference(species()).handles,id):four()? /^(head|body|tail2|(wrist|elbow|fingers|ankle|knee|toes)[LR])$/.test(id) : DRAGS.test(id)
   const titleOf=id=>{
+    if(species())return reference(species()).names[id] ?? id
     const [,j,side]=parsed(id)
     return four()?(side?W.side[side]:'')+(W.quadJoint[j]??W.joint[j]):jointName(id)
   }
@@ -118,14 +124,14 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   const store = x => { try { localStorage.setItem('monster-worlds-trial-poses', JSON.stringify(x)); return true } catch { card(W.cannotKeep); return false } }
   function keepPose() {
     const s = state(), all = read(), n = nameBox.value.trim() || W.myPose(all.length + 1)
-    if (store([{ n, p: s.p, e: s.e, f: s.f, quad:four() }, ...all.filter(x => x.n !== n || !!x.quad!==four())])) { nameBox.value = ''; showKept(); card(W.kept(n)) }
+    if (store([{ n, p: s.p, e: s.e, f: s.f, family:family() }, ...all.filter(x => x.n !== n || savedFamily(x)!==family())])) { nameBox.value = ''; showKept(); card(W.kept(n)) }
   }
   function showKept() {
-    list.replaceChildren(...read().filter(x=>!!x.quad===four()).map(x => el('div', { className: 'row mine' },
+    list.replaceChildren(...read().filter(x=>savedFamily(x)===family()).map(x => el('div', { className: 'row mine' },
       el('button', { type: 'button', textContent: x.n, onclick: () => change(() => { const s = state(); s.p = x.p; const e = parseEdit(x.e); if (e) s.e = e; else delete s.e; if (x.f === 0) s.f = 0; else delete s.f }) }),
-      el('button', { type: 'button', textContent: W.remove, ariaLabel: x.n + W.remove, onclick: () => { store(read().filter(y => y.n !== x.n||!!y.quad!==four())); showKept() } }))))
+      el('button', { type: 'button', textContent: W.remove, ariaLabel: x.n + W.remove, onclick: () => { store(read().filter(y => y.n !== x.n||savedFamily(y)!==family())); showKept() } }))))
   }
-  let shownQuad=four()
+  let shownQuad=family()
   showKept()
 
   // ---------------------------------------------------------------- the chosen joint
@@ -140,19 +146,25 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     const ids = info.dots.map(d => d.id).filter(id => four()||id !== 'head'), key = ids.join()
     if (pick.dataset.key === key) return
     pick.dataset.key = key
-    const group = id => { const [, j, s, p] = parsed(id); if(four()&&s)return W.side[s]+(/shoulder|elbow|wrist|fingers/.test(j)?'前脚':'後脚'); return s ? (p ? W.pairName(+p + 1) : '') + W.side[s] + (/shoulder|elbow|forearm|wrist|girdle|fingers/.test(j) ? W.armWord : W.legWord) : j.startsWith('tail') ? W.parts.tail : W.trunkWord }
+    const group = id => {
+      if(species()) {
+        if(/^spine/.test(id))return +id.slice(5)<10?'首と胴':+id.slice(5)<30?'とぐろ':'尾'
+        if(/^(wing|pec|vent|hip|knee|ankle|toes|talon)/.test(id))return (id.endsWith('L')?'左':'右')+(/wing/.test(id)?'の翼':/^(pec|vent)/.test(id)?'のひれ':'の脚')
+        return /^(tail|caudal|dorsal)/.test(id)?'尾と背中':'胴と頭'
+      }
+      const [, j, s, p] = parsed(id); if(four()&&s)return W.side[s]+(/shoulder|elbow|wrist|fingers/.test(j)?'前脚':'後脚'); return s ? (p ? W.pairName(+p + 1) : '') + W.side[s] + (/shoulder|elbow|forearm|wrist|girdle|fingers/.test(j) ? W.armWord : W.legWord) : j.startsWith('tail') ? W.parts.tail : W.trunkWord }
     const groups = new Map()
     for (const id of ids) (groups.get(group(id)) ?? groups.set(group(id), []).get(group(id))).push(id)
     pick.replaceChildren(el('option', { value: '', textContent: W.jointPick }), ...[...groups].map(([name, g]) => el('optgroup', { label: name }, ...g.map(id => el('option', { value: id, textContent: titleOf(id) })))))
     if (sel && !ids.includes(sel)) choose(null); else pick.value = sel ?? ''
   }
-  const label = (m, i) => m.key === 'finger' || m.key === 'thumb' ? W.fingerName(i, info.sel.moves.filter(x => x.key === 'finger').length + 1) : W.moves[m.key][0]
+  const label = (m, i) => m.key === 'finger' || m.key === 'thumb' ? W.fingerName(i, info.sel.moves.filter(x => x.key === 'finger').length + 1) : describe(m.key)[0]
   function buildRows() {
     const s = info.sel
     title.textContent = titleOf(sel)
     let finger = 0
     rows.replaceChildren(...s.moves.map((m, n) => {
-      const name = label(m, m.key === 'finger' || m.key === 'thumb' ? finger++ : n), words = W.moves[m.key]
+      const name = label(m, m.key === 'finger' || m.key === 'thumb' ? finger++ : n), words = describe(m.key)
       const out = el('output'), range = el('input', { type: 'range', step: 1 }), ends = el('small')
       range.setAttribute('aria-label', titleOf(sel) + ' ' + name)
       range.oninput = () => { if (!info.sel) return; begin(); set(info.sel.moves[n], +range.value); active = n; values(range); ask(true, true) }
@@ -202,13 +214,13 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
   /** The points that fit without crowding, the important ones first. */
   function visible() {
     const s = sel ? parsed(sel) : null
-    const order = d => { const [, j] = parsed(d.id), n = four() && (j==='toes'||j==='fingers')?-2:PRIORITY.indexOf(j); return (d.id === sel ? -100 : n) + pairOf(d.id) * .5 }
+    const order = d => { const [, j] = parsed(d.id), n = species() ? (draggable(d.id)?-3:j==='head'||j==='jaw'?0:1) : four() && (j==='toes'||j==='fingers')?-2:PRIORITY.indexOf(j); return (d.id === sel ? -100 : n) + pairOf(d.id) * .5 }
     const out = []
     for (const d of [...info.dots].sort((a, b) => order(a) - order(b))) {
       const [, j, side, p] = parsed(d.id), q = screen(d.at)
       // fingers only when the camera is near or the hand is the chosen thing
       if (!four() && j === 'fingers' && !(s && /^(wrist|fingers|forearm)$/.test(s[1]) && s[2] === side && s[3] === p) && cam.position.distanceTo(new V(d.at[0], d.at[1] + lift(), d.at[2])) > 1.3) continue
-      const gap=four() && (j==='toes'||j==='fingers') ? 16 : 26
+      const gap=species() ? (draggable(d.id)?19:29) : four() && (j==='toes'||j==='fingers') ? 16 : 26
       if (d.id !== sel && out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < gap)) continue
       out.push({ ...q, id: d.id, at: d.at })
     }
@@ -337,14 +349,15 @@ export function createPoseEdit({ $, stage, canvas, cam, orbit, state, change, be
     unzoom() { zoomed = false },
     draw,
     show() {
-      if(shownQuad!==four()){
-        shownQuad=four(); showKept(); sel=null; built=''; seen=null; info={dots:[],sel:null,follow:{},pairs:1}
+      if(shownQuad!==family()){
+        shownQuad=family(); showKept(); sel=null; built=''; seen=null; info={dots:[],sel:null,follow:{},pairs:1}
         jointBox.hidden=true;pick.dataset.key='';nameBox.value=''
       }
       hint.hidden=!four()||!!sel
       flip.textContent=four()?'左右を反転':W.mirrorAll
-      clear.textContent=four()?'立ち姿に戻す':W.resetAll
-      rangeNote.textContent=four()?W.quadRange:W.rangeNote
+      hint.textContent=types[species()]?.hint ?? W.quadHint
+      clear.textContent=species()?'最初の姿勢に戻す':four()?'立ち姿に戻す':W.resetAll
+      rangeNote.textContent=species()?'可動域は創作用の推定です。極端に曲げると体が重なる場合があります。':four()?W.quadRange:W.rangeNote
       limits.checked = state().f !== 0; flip.disabled = false; clear.disabled = !state().e; values() },
     /** What this part adds to a job for the engine. */
     job(floor) {

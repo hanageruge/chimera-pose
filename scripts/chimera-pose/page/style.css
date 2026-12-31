@@ -210,8 +210,9 @@ select { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(-
 }
 
 /* Two animal rigs have their own proportions, joint names and key poses. */
-#quadForms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:7px; margin:0 0 7px }
-#quadForms button { flex-direction:column; gap:3px; padding:6px; min-height:54px; font-size:.9rem }
+#quadForms { display:grid; grid-template-columns:repeat(6,minmax(0,1fr));gap:7px; margin:0 0 7px }
+#quadForms button { grid-column:span 2;min-width:0;flex-direction:column; gap:3px; padding:6px; min-height:54px; font-size:.9rem }
+#quadForms button:nth-child(-n+2) {grid-column:span 3}
 #quadForms small { font-weight:400; font-size:.75rem; color:var(--soft) }
 #quadForms [aria-pressed=true] { background:#392b25; border-color:#eea87e; color:#ffcea9 }
 #quadForms [aria-pressed=true] small { color:#ffbc95 }

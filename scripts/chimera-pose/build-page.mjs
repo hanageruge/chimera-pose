@@ -73,8 +73,9 @@ packed.poses = gzipSync(JSON.stringify(rows), { level: 9 })
 const plain = text => text.replace(/^[ \t]*\/\*\*[\s\S]*?\*\/[ \t]*\n/gm, '').replace(/^[ \t]*\/\/.*\n/gm, '')
 for (const [from, to] of [[here+'page/horse.js','horse.js'],[here+'page/myth.js','myth.js'],[here + 'page/maps.js','maps.js'],[here + 'page/lineage.js','lineage.js'], [here + 'page/crest.js','crest.js'], [here + 'page/engine.js', 'engine.js'], [here + 'page/words.js', 'words.js'], [here + 'page/thumbs.js', 'thumbs.js'], [here + 'page/hide-material.js', 'hide-material.js'], [here + 'page/ui.js', 'ui.js'], [here + 'support.js', 'support.js'], [here + 'animal-hide.js', 'animal-hide.js'], [here + 'hoof-foot.js', 'hoof-foot.js'], [here + 'limbs.js', 'limbs.js'], [here + 'limbs-pose.js', 'limbs-pose.js'], [here + 'page/pose-edit.js', 'pose-edit.js'], [studio + 'page/library-codec.js', 'codec.js'], [three + '/examples/jsm/controls/OrbitControls.js', 'OrbitControls.js']]) copyFileSync(from, page + to)
 
-const quadCommon=['quad-layout.js','quad-rig.js']
-const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','quad-engine.js']
+const quadCommon=['quad-layout.js','quad-rig.js','bird-plan.js','snake-plan.js','fish-plan.js','fauna.js']
+const quadWork=['quad-kit.js','quad-body.js','quad-head.js','quad-nature.js','rig-ports.js','bird-mesh.js','snake-mesh.js','fish-mesh.js','quad-engine.js']
+used.push({what:'Bird, cobra and shark skeletal layouts, surfaces, attachment frames and editable poses. Independently generated, no third-party creature meshes or motion clips.',license:'own work'})
 const quadUI=['quad-poses.js','quad-controls.js']
 for(const file of [...quadCommon,...quadWork,...quadUI]) copyFileSync(here+'page/'+file,page+file)
 used.push({what:'Four-legged skeletons, beast, horned dinosaur body and poses. Dinosaur head derived from the Triceratops skull and mandible listed above.',license:'own work'})

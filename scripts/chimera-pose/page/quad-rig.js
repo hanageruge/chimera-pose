@@ -7,11 +7,11 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 const joint = id => id.replace(/[LR]$/, '')
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1)
 const NX = new V(-1, 0, 0), NY = new V(0, -1, 0), NZ = new V(0, 0, -1)
-const chains = [
+export const quadChains = [
   ['body', 'chest', 'neck', 'head', 'jaw'],
   ['body', 'tail0', 'tail1', 'tail2'],
   ...['L', 'R'].flatMap(s => [
-    ['chest', 'shoulder' + s, 'elbow' + s, 'wrist' + s, 'fingers' + s],
+    ['body', 'chest', 'shoulder' + s, 'elbow' + s, 'wrist' + s, 'fingers' + s],
     ['body', 'hip' + s, 'knee' + s, 'ankle' + s, 'toes' + s]
   ])
 ]
@@ -74,14 +74,20 @@ function place(node) {
   })
 }
 
-function skeleton({ points, dino }, e) {
+const axisNames = {x:X,y:Y,z:Z,'-x':NX,'-y':NY,'-z':NZ}
+function motion([key,a,lo,hi,weight=1]) {
+  const axis=Array.isArray(a)?new V(...a).normalize():axisNames[a]
+  if(!axis||!axis.lengthSq()) throw Error('Axis missing for '+key)
+  return {key,axis,lo,hi,weight}
+}
+function skeleton({ points, dino, chains=quadChains, moves:defs }, e) {
   const nodes = Object.create(null)
   const shift = new V(...[0,1,2].map(i => clamp(e.root?.[i] ?? 0, -2, 2)))
   for (const path of chains) {
     let parent = null
     for (const id of path) {
       if (!nodes[id]) {
-        const bind = new V(...points[id]), moves = controls(id, dino)
+        const bind = new V(...points[id]), moves = defs ? defs[id].map(motion) : controls(id, dino)
         const delta = parent ? bind.clone().sub(parent.bind) : new V()
         const roll = /^(knee|elbow|ankle|wrist)/.test(id) ? Math.min(.013, delta.length() * .032) : 0
         const node = nodes[id] = {
@@ -126,17 +132,17 @@ function increment(cols, miss, damping) {
 
 // Only the chain under the finger moves. Root, spine and the three planted
 // feet stay put. A drag returns ordinary angles for the same FK on replay.
-function pull(nodes, { id, to, limits = true, floor = 0 }, edit) {
-  const tip = nodes[id], end = joint(id), paw = end === 'fingers' || end === 'toes'
+function pull(nodes, { id, to, limits = true, floor = 0 }, edit, origin) {
+  const tip = nodes[id], end = joint(id), paw = !origin && (end === 'fingers' || end === 'toes')
   if (!tip || !to?.every(Number.isFinite)) return
-  const stop = end === 'head' ? 'neck' : end === 'tail2' ? 'tail0' :
-    ['elbow','wrist','fingers'].includes(end) ? 'shoulder' : 'hip'
+  const stop = origin || (end === 'head' ? 'neck' : end === 'tail2' ? 'tail0' :
+    ['elbow','wrist','fingers'].includes(end) ? 'shoulder' : 'hip')
   const chain = []
   for (let n = tip.parent; n; n = n.parent) {
     chain.unshift(n)
-    if (joint(n.id) === stop) break
+    if (origin ? n.id===origin : joint(n.id) === stop) break
   }
-  if (!chain.length || joint(chain[0].id) !== stop) return
+  if (!chain.length || (origin ? chain[0].id : joint(chain[0].id)) !== stop) return
   const target = new V(...to)
   if (paw) target.y = Math.max(target.y, Math.min(tip.at.y, floor + tip.bind.y))
   const sole = paw && tip.q.clone().multiply(new Q().setFromAxisAngle(tip.moves[1].axis, -tip.a[1] * D))
@@ -212,7 +218,11 @@ export function quadSolve(layout, job = {}) {
   const edit = { ...job.e }
   let nodes = skeleton(layout, edit)
   if (job.drag) {
-    if (job.drag.id === 'body') movePelvis(layout, nodes, job.drag, edit)
+    if(layout.handles){
+      const base=layout.handles[job.drag.id]
+      if(base)pull(nodes,job.drag,edit,base)
+    }
+    else if (job.drag.id === 'body') movePelvis(layout, nodes, job.drag, edit)
     else pull(nodes, job.drag, edit)
     nodes = skeleton(layout, edit)
   }
