@@ -19,10 +19,14 @@ test('guide can be skipped or followed without changing the creature or its shar
     assert.equal(await step(), '1 / 5')
     assert.equal(await page.locator('#tour').getAttribute('lang'), 'en')
     const before = await state()
+    await page.locator('#tourSpot').waitFor()
     await tap('tourLanguage')
     assert.equal(await page.locator('#tourNext').innerText(), '次へ')
     await tap('tourNext')
     assert.equal(await step(), '2 / 5')
+    await tap('pair-face')
+    assert.ok(await page.locator('#tourPairTip').isVisible())
+    await tap('closePair')
     await tap('tourBack')
     assert.equal(await step(), '1 / 5')
     for (let i=2; i<=5; i++) {
@@ -30,9 +34,16 @@ test('guide can be skipped or followed without changing the creature or its shar
       assert.equal(await step(), i + ' / 5')
       // Check hit-testing too: the sticky parts heading can cover a scrolled control.
       const target = ['pair-face','pick-wings','quadPoses','png'][i - 2]
+      await page.waitForFunction(id => {
+        const spot = document.getElementById('tourSpot').getBoundingClientRect()
+        const box = document.getElementById(id).getBoundingClientRect()
+        return spot.top <= box.top && spot.bottom >= box.bottom && spot.left <= box.left && spot.right >= box.right
+      }, target)
       assert.ok(await page.locator('#'+target).evaluate(el => {
         const box = el.getBoundingClientRect()
-        return el.contains(document.elementFromPoint(box.left + 16, box.top + 16))
+        const card = document.getElementById('tour').getBoundingClientRect()
+        const separate = card.bottom <= box.top || card.top >= box.bottom || card.right <= box.left || card.left >= box.right
+        return separate && el.contains(document.elementFromPoint(box.left + 16, box.top + 16))
       }), target)
     }
     await tap('tourNext')

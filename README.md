@@ -6,7 +6,7 @@ Karada Pose から派生した、ブラウザで動く3Dクリーチャー制作
 
 [使い方を試す](https://hanageruge.com/apps/chimera-pose/?tutorial=1) · [Tutorial in English](https://hanageruge.com/apps/chimera-pose/?tutorial=1&lang=en)
 
-「使い方」を開くと、体を組み合わせて翼を変え、ポーズをつけて画像を保存するまでを5ステップで試せます。今の姿から始めるときは「おまかせ」を押さずに「次へ」進んでください。
+「使い方」の「次へ」を押すたびに、試せる操作が光る枠で示されます。上半身と下半身の組み合わせ、翼の交換、ポーズ選びから画像の保存まで、5ステップで試せます。今の姿から始めるときは「おまかせ」を押さずに「次へ」進んでください。
 
 ![三つ首の獣](scripts/chimera-pose/landing/media/mobile-hydra.webp)
 
