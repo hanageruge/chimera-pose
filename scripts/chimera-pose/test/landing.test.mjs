@@ -107,3 +107,21 @@ for (const file of ['index.html','en.html']) test('LP restores every portrait an
   assert.equal((html.match(/fetchpriority="high"/g)||[]).length,1)
   assert.doesNotMatch(html,/cast-menu|<video|class="watch"/)
 })
+
+for(const [locale,file] of [['ja','index.html'],['en','en.html']]) test('Reusable image, editable prompt and part settings match each pair — '+locale,async()=>{
+  const {portfolioHtml}=await import('../landing/portfolio.mjs')
+  const html=readFileSync(new URL('../out/site/lp/'+file,import.meta.url),'utf8')
+  const settings=[...html.matchAll(/<span data-id="([a-z-]+)" data-parts='([^']+)'>([^<]+)<\/span>/g)]
+  const links=new Map([...html.matchAll(/data-pair="([a-z-]+)" href="\.\.\/#m=([\w-]+)"/g)].map(([,id,encoded])=>[id,JSON.parse(Buffer.from(encoded,'base64url')).w]))
+  assert.equal(settings.length,9)
+  assert.equal(new Set(settings.map(x=>x[3])).size,9)
+  for(const [,id,data] of settings){
+    const target=links.get(id)
+    for(const [key,value] of Object.entries(JSON.parse(data)))assert.equal(value,target[key]??{fore:'legs',fin:'plain'}[key])
+  }
+  const web=portfolioHtml(html,locale)
+  assert.equal((web.match(/href="https:\/\/hanageruge.github.io\/chimera-pose\/#m=/g)||[]).length,(html.match(/href="\.\.\/#m=/g)||[]).length)
+  assert.doesNotMatch(web,/(?:href|src|srcset)="(?:\.\.\/|media\/|index\.html|en\.html)/)
+  assert.ok(web.includes('href="'+(locale==='ja'?'/en':'')+'/works/chimera-pose"'))
+  assert.ok(web.includes('github.com/hanageruge/chimera-pose/blob/main/scripts/chimera-pose/page/fusion.js'))
+})

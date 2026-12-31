@@ -39,7 +39,7 @@ const fusionLink = (id, changed = false, material = 'none') => {
   return '../#m='+Buffer.from(JSON.stringify(state)).toString('base64url')
 }
 const paths = {
-  down:'M12 4v16m-7-7 7 7 7-7', arrow:'M4 12h16m-7-7 7 7-7 7', back:'M20 12H4m7-7-7 7 7 7',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5', down:'M12 4v16m-7-7 7 7 7-7', arrow:'M4 12h16m-7-7 7 7-7 7', back:'M20 12H4m7-7-7 7 7 7',
   out:'M5 19 19 5M6 5h13v13', close:'M5 5l14 14M19 5 5 19',
   play:'M8 5v14l11-7z', globe:'M2 12h20M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20'
 }
@@ -56,7 +56,7 @@ export function buildLanding(site, poses, trailer) {
   for (const en of [false,true]) {
     const t=(ja,english)=>en?english:ja
     const title=t('Chimera Pose｜骨格を組み合わせてキメラをつくる3Dツール','Chimera Pose | 3D creature creator')
-    const desc=t('トリケラトプスに魚の尾、ワシに蛇の胴。頭や上半身を組み替えて、自分だけの怪物をつくる3Dツール。スマホやPCでポーズをつけて、絵の下描きに使えます。','Mix heads, wings and limbs, try whole-body finishes and pose your chimera in a browser. Export a drawing reference on your phone or computer.')
+    const desc=t('トリケラトプスに魚の尾、ワシに蛇の胴。3Dで怪物をつくり、そのまま作品に使ったり、画像とプロンプトをAIに渡したり。組み合わせの仕組みも自分のアプリに活かせます。','Mix heads, wings and limbs, try whole-body finishes and pose your chimera in a browser. Export a drawing reference on your phone or computer.')
     const n=poses.toLocaleString('en-US')
     const brand=`<a class="brand" href="#top"><img src="media/mark.svg" alt="" width="38" height="38">Chimera Pose</a>`
     const gallery=Object.entries(order).map(([id,name])=>`<a class="beast" data-id="${id}" href="${link(id)}">
@@ -94,7 +94,7 @@ export function buildLanding(site, poses, trailer) {
 <body>
 <header><div class="wrap bar">
 ${brand}
-<nav aria-label="${t('ページ内','Page sections')}"><a href="#mix">${t('組み合わせる','Mix bodies')}</a><a href="#hybrids">${t('キメラを選ぶ','Chimeras')}</a><a href="#guide">${t('使い方','How it works')}</a><a href="#creatures">${t('ほかの原型','More creatures')}</a></nav>
+<nav aria-label="${t('ページ内','Page sections')}"><a href="#mix">${t('組み合わせる','Mix bodies')}</a><a href="#idea">${t('活用例','Ideas')}</a><a href="#guide">${t('使い方','How it works')}</a><a href="#creatures">${t('ほかの原型','More creatures')}</a></nav>
 <a class="lang" href="${t('en.html','index.html')}" lang="${t('en','ja')}" aria-label="${t('English','日本語')}">${icon('globe')}${t('EN','日本語')}</a>
 <a href="../" class="launch">${t('アプリを開く','Open editor')}${icon('out')}</a>
 </div></header>
@@ -182,7 +182,7 @@ ${faq(t('スマホで動きが重いときは？','How can I edit on a slower ph
 ${faq(t('モデルの制約と素材の出典','Model limitations and sources'),t('形や関節の可動範囲は創作用の推定です。極端な体形や多腕では体が重なることがあります。外部の造形素材はCC0、人型のポーズはCC0の477件と自作の1,495件です。自作のコード、造形、ポーズ、素材、画像、文書にもCC0を適用します。紹介動画と音楽は対象外です。','Shapes and joint ranges are estimates for drawing. Extreme proportions and extra limbs can intersect. External 3D assets are CC0. The humanoid library includes 477 CC0 and 1,495 original poses. Our original code, models, rigs, poses, materials, images and documentation are also dedicated under CC0. The trailer and music are excluded.')+' <a href="../sources.json">'+t('素材台帳','Asset list')+'</a> · <a href="../LICENSE.txt">CC0 1.0</a> · <a href="../vendor/three-LICENSE.txt">Three.js / OrbitControls (MIT)</a>')}
 </section>
 </main>
-<footer class="wrap"><div>${brand}<p>${t('作者','By')} <a href="https://x.com/hanageruge">@hanageruge</a> 　<a href="https://hanageruge.github.io/karada-pose/">Karada Pose</a> 　<a href="https://jintai3d.com/">JINTAI 3D</a></p></div>
+<footer class="wrap"><div>${brand}<p>${t('作者','By')} <a href="https://x.com/hanageruge">@hanageruge</a> 　<a href="https://github.com/hanageruge/chimera-pose">GitHub</a> 　<a href="https://hanageruge.com/${t('','en/')}works/karada-pose">Karada Pose</a> 　<a href="https://jintai3d.com/">JINTAI 3D</a> 　<a href="https://hanageruge.com/${t('works','en#things')}">${t('作ったもの','More projects')}</a></p></div>
 <a class="primary" href="../">${t('アプリを開く','Open editor')}${icon('arrow')}</a></footer>
 ${trailer?`<dialog aria-label="${t('Chimera Pose 紹介動画','Chimera Pose film')}">
   <button class="cast-toggle" aria-controls="cast-menu" aria-expanded="false">

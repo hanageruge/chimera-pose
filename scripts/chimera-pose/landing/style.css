@@ -390,3 +390,59 @@ h1:lang(en) {font-size:clamp(42px,5.13vw,81px);line-height:1.03}
   .portrait picture,[data-pair] img {animation:appear .32s ease-out}
   @keyframes appear {from{opacity:.32}to{opacity:1}}
 }
+
+/* Reuse the creature just assembled, without uploading anything. */
+.pair-actions,.pair-actions a,.prompt-actions,.example label {display:flex;align-items:center}
+.pair-actions {flex-wrap:wrap;gap:0 21px;margin-top:14px}
+.pair-actions a {gap:7px;color:var(--copper);font-size:15px;min-height:44px}
+.pair-actions a:hover,.ideas a:hover,.reuse a:hover {color:var(--paper)}
+.pair-actions svg {width:17px}
+.ideas,.reuse {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);column-gap:8%;padding-block:clamp(44px,5vw,78px);border-top:1px solid var(--line);align-items:center}
+.ideas h2,.reuse h2 {font-size:clamp(28px,2.7vw,43px)}
+.ideas h2:lang(ja),.reuse h2:lang(ja) {word-break:keep-all}
+.ideas p,.reuse p {margin-top:16px;max-width:34em}
+.reuse p a,.prompt-actions a {white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+.example label {gap:4px 16px;flex-wrap:wrap;font-size:16px;font-weight:650}
+#chosen-pair {color:var(--copper);font-size:14px;font-weight:500}
+#prompt {display:block;width:100%;resize:vertical;min-height:8em;max-height:26em;margin-block:12px 16px;padding:14px 17px;color:var(--paper);background:#171718;border:1px solid #55504b;border-radius:2px;font:inherit;line-height:1.8;letter-spacing:.02em}
+#prompt:focus {outline:2px solid var(--copper);outline-offset:2px}
+.prompt-actions {justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.prompt-actions a {display:flex;align-items:center;min-height:44px;color:var(--soft);font-size:14px}
+#copy-prompt {min-height:46px;background:var(--paper);padding:7px 18px;color:#1c1512;border-radius:2px;font-size:15px;font-weight:600}
+#copy-prompt:hover {background:#ffd2b1}
+.example small,.recipe small {display:block;font-size:13px;line-height:1.65;margin-top:10px;color:#bcb7b2}
+.recipe {min-width:0}
+.recipe h3 {font-size:16px}
+.recipe pre {padding:16px 22px;background:#161618;font:14px/1.6 ui-monospace,monospace;color:#f0d8be;overflow:auto;margin:10px 0 0}
+.recipe .textlink {margin:7px 0 0}
+.recipe small {margin:0}
+@media(max-width:1050px) {
+  .ideas,.reuse {column-gap:5%}
+  .ideas p,.reuse p {font-size:15px}
+  .pair-actions {gap:0 14px}
+  .pair-actions a {font-size:14px}
+}
+@media(max-width:820px) {
+  .ideas,.reuse {grid-template-columns:1fr;row-gap:22px;padding-block:36px}
+  .ideas p,.reuse p {max-width:none;margin-top:10px}
+  .ideas h2,.reuse h2 {font-size:clamp(22px,5.8vw,30px)}
+  .pair-actions {margin-top:5px}
+  #prompt {font-size:16px;line-height:1.7}
+  .prompt-actions a {font-size:13px}
+  #copy-prompt {font-size:14px;padding-inline:12px}
+}
+@media(max-width:740px) {
+  .pair-controls {display:contents}
+  .pair-actions {order:4;justify-content:center;gap:0 24px;margin:0}
+  .pair-view {margin-top:12px}
+  .pair-group {width:100%}
+  .pair-actions a {color:var(--paper)}
+}
+@media(max-width:375px){
+  .pair-actions {gap:0 12px}
+  .pair-actions a {font-size:13px;gap:3px}
+  #copy-prompt {font-size:13px;padding-inline:9px}
+  .prompt-actions {gap:5px}
+  .prompt-actions a {font-size:12px}
+  .recipe pre {font-size:13px;padding-inline:11px}
+}

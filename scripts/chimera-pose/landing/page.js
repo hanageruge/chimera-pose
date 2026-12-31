@@ -51,12 +51,91 @@ photos.addEventListener('touchend',event=>{
 const controls = document.querySelector('.pair-controls')
 const selected = key => controls.querySelector('[data-'+key+'][aria-pressed=true]').dataset[key]
 const pairs = document.querySelectorAll('[data-pair]')
+
+// The example, image and settings all follow one active pair. Keep user edits
+// separate from the examples and local to this tab.
+const en = document.documentElement.lang==='en'
+const promptBox = document.getElementById('prompt')
+const promptStatus = document.querySelector('.example [role=status]')
+const hint = promptStatus.textContent
+const getImage = document.querySelector('.get-image')
+const recipe = document.querySelector('.recipe')
+const draft = new Map()
+let activePair
+
+function fitExample(){
+  promptBox.style.height='auto'
+  promptBox.style.height=(promptBox.scrollHeight+3)+'px'
+}
+window.addEventListener('resize',fitExample)
+function selectPair(pair) {
+  if(pair===activePair) return
+  if(activePair) draft.set(activePair,promptBox.value)
+  activePair=pair
+  pairs.forEach(a=>a.hidden=a.dataset.pair!==pair)
+  const image = document.querySelector('[data-pair="'+pair+'"] img')
+  const example = document.getElementById('examples').content.querySelector('[data-id="'+pair+'"]')
+  const parts = JSON.parse(example.dataset.parts)
+  document.getElementById('chosen-pair').textContent=image.alt
+  promptBox.value=draft.get(pair)??example.textContent
+  fitExample()
+  promptStatus.textContent=hint
+  getImage.href=image.src
+  getImage.download='chimera-'+pair+'.webp'
+  recipe.querySelector('code').textContent=JSON.stringify(parts,null,2)
+  const file = recipe.querySelector('a')
+  file.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(parts,null,2)+'\n')
+  file.download='chimera-'+pair+'.json'
+}
+
+selectPair(selected('upper')+'-'+selected('lower'))
+recipe.hidden=false
+document.querySelector('.prompt-actions').hidden=false
+promptBox.oninput=()=>{promptStatus.textContent=hint;fitExample()}
+document.getElementById('copy-prompt').onclick=async()=>{
+  const pair=activePair, value=promptBox.value
+  if(!value.trim()){promptBox.focus();return}
+  try {
+    await navigator.clipboard.writeText(value)
+    if(pair===activePair) promptStatus.textContent=en?'Prompt copied.':'プロンプトをコピーしました。'
+  } catch {
+    if(pair!==activePair) return
+    promptBox.focus()
+    promptBox.select()
+    promptStatus.textContent=en?'Copy the selected text.':'選択した文章をコピーしてください。'
+  }
+}
+// Encode the already-rendered, same-origin cutout only on demand. The external
+// editor is never involved. If canvas is unavailable, retain the original WebP.
+getImage.onclick=async event=>{
+  event.preventDefault()
+  const source = document.querySelector('[data-pair]:not([hidden]) img')
+  const download=document.createElement('a')
+  download.href=getImage.href
+  download.download=getImage.download
+  try {
+    await source.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=source.naturalWidth
+    canvas.height=source.naturalHeight
+    canvas.getContext('2d').drawImage(source,0,0)
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+    if(blob){
+      const url=URL.createObjectURL(blob)
+      download.href=url
+      download.download=download.download.replace('.webp','.png')
+      setTimeout(()=>URL.revokeObjectURL(url),60000)
+    }
+  } catch { /* Keep the source file for browsers without canvas access. */ }
+  document.body.append(download)
+  download.click()
+  download.remove()
+}
 for(const group of controls.querySelectorAll('.pair-group')) {
   const options = group.querySelectorAll('button')
   for(const button of options) button.onclick = () => {
     options.forEach(b=>b.setAttribute('aria-pressed',b===button))
-    const pair = selected('upper')+'-'+selected('lower')
-    pairs.forEach(a=>a.hidden=a.dataset.pair!==pair)
+    selectPair(selected('upper')+'-'+selected('lower'))
   }
 }
 controls.hidden=false

@@ -217,3 +217,13 @@ const { buildLanding } = await import('./landing/build.mjs')
 const trailer = process.argv.indexOf('--trailer')
 if (trailer !== -1 && !process.argv[trailer + 1]) throw Error('Specify a local film file after --trailer')
 buildLanding(site, rows.length, trailer === -1 ? null : process.argv[trailer + 1])
+
+// --portfolio writes a separate tree for hanageruge.com, leaving site/ clean.
+const portfolio = process.argv.indexOf('--portfolio')
+if (portfolio !== -1) {
+  const film=process.argv[portfolio+1]
+  if (!film || trailer!==-1) throw Error('Use --portfolio <local trailer.mp4> on its own')
+  const {buildPortfolio}=await import('./landing/portfolio.mjs')
+  rmSync(out+'portfolio/',{recursive:true,force:true})
+  buildPortfolio(out+'portfolio/',rows.length,film)
+}

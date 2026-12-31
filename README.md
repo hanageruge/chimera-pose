@@ -2,7 +2,17 @@
 
 Karada Pose から派生した、ブラウザで動く3Dクリーチャー制作ツールです。19種の原型や6種のキメラから選び、骨格を変え、ポーズをつけて、絵の下描きや画像生成の資料に使えます。
 
-![宇宙人と地底人の3D表示](docs/creatures.png)
+[アプリを開く](https://hanageruge.github.io/chimera-pose/) · [紹介と動画](https://hanageruge.com/works/chimera-pose) · [English guide](https://hanageruge.com/en/works/chimera-pose)
+
+![三つ首の獣](scripts/chimera-pose/landing/media/mobile-hydra.webp)
+
+## 組み合わせは、ひとつのアイデア
+
+完成した画像は、そのまま作品に使っても、色や形を描き変えてもかまいません。画像を受け取れる生成AIに、保存したPNGとあなたのプロンプトを渡してみてください。見たことのない怪物が生まれるかもしれません。AIへの自動送信はありません。
+
+組み合わせの仕組みは、自分のゲームや制作ツールにも取り込めます。[部位の定義と入れ替え](scripts/chimera-pose/page/fusion.js) と [部位をつなぐ設計](docs/attachments.md) を参照してください。紹介ページの9通りの見本から、部位の種類だけを記録したJSONを保存できます。関節角や3Dモデルは含みません。
+
+Chimera Pose is a browser-based 3D creature editor. Use a finished image, redraw it, pair it with a prompt as an AI reference, or reuse the part-mixing logic in your own project. The original work is CC0. See the separate third-party notices below.
 
 ## 部位を交換してキメラを作る
 
@@ -119,3 +129,10 @@ To the extent possible under law, the creator of Chimera Pose dedicates the orig
 グリフォンは岩石、結晶、樹木の姿を切り替えられます。6体のキメラとそれぞれの部位交換例、ほかの19種の原型は見本の姿で編集を始められます。走るミノタウルスの透過・深度・輪郭は、同じ姿勢でアプリから書き出した画像を見本用に縮小したものです。映像用の照明を加えた原型の見本と編集画面では、光の当たり方が異なります。
 
 通常のビルドに映像と音楽は含みません。手元の36秒の紹介動画を試すときだけ、`npm run build -- --trailer /path/to/trailer.mp4` と指定します。再生操作まで動画は読み込まれません。再生中の「映像の怪物を選ぶ」から、または再生終了後に、4体の編集を始められます。次の通常ビルドでは動画を含まない構成に戻ります。
+
+
+## 公開用ファイルの分離
+
+GitHub Pages の `gh-pages` ブランチは `out/site/` のうち `lp/` を除いた静的アプリと `.nojekyll`、`main` はソースと紹介ページの生成コードです。どちらにも音声・動画を入れません。
+
+`npm run build -- --portfolio /path/to/trailer.mp4` は、通常の動画なしの `out/site/` と別に、日英の紹介ページを `out/portfolio/` に作ります。後者は hanageruge.com 用です。静止画、紹介動画、スタイルは同じサイトに置き、編集用リンクは GitHub Pages のアプリを開きます。
